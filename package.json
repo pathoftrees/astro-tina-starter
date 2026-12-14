@@ -20,7 +20,7 @@
     "@noble/hashes": "^2.4.0",
     "@tinacms/astro": "^0.7.0",
     "abstract-level": "^1.0.4",
-    "astro": "^7.3.3",
+    "astro": "^7.5.1",
     "jose": "^6.2.12",
     "tinacms": "^3.13.0",
     "tinacms-gitprovider-github": "^4.1.17"
