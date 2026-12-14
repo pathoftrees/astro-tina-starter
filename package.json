@@ -26,7 +26,7 @@
     "tinacms-gitprovider-github": "^4.1.17"
   },
   "devDependencies": {
-    "@tinacms/cli": "^2.7.0",
+    "@tinacms/cli": "^4.0.5",
     "@tinacms/datalayer": "^2.0.30",
     "linkedom": "^0.18.13",
     "react": "^19.3.0",
