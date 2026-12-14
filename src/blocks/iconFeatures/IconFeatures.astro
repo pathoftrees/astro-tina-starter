@@ -1,0 +1,57 @@
+---
+/** Icon row, e.g. under a home page hero. Each column steps down 120px
+ * at desktop. */
+import { tinaField } from '@tinacms/astro/tina-field'
+import Band from '../../components/Band.astro'
+import UploadImage from '../../components/UploadImage.astro'
+import type { SectionProps } from '../core/render'
+
+type Props = SectionProps
+const { block, tone } = Astro.props
+const items = (block.items ?? []).filter((item: any) => item?.title)
+---
+<Band tone={tone} wave={block.wave} softEdges={block.softEdges}>
+  <ul class="ifeat" data-tina-field={tinaField(block, 'items')}>
+    {items.map((item: any) => (
+      <li class="ifeat__item">
+        {item.icon && (
+          <span class="ifeat__icon" aria-hidden="true" data-tina-field={tinaField(item, 'icon')}>
+            <UploadImage src={item.icon} alt="" sizes="70px" widths={[70, 140]} />
+          </span>
+        )}
+        <p class="ifeat__title" data-tina-field={tinaField(item, 'title')}>{item.title}</p>
+      </li>
+    ))}
+  </ul>
+</Band>
+
+<style>
+  /* ---- icon row ------------------------------------------------------------ */
+  /*
+    At 1440: three 400px columns across 1200px; a 70px icon
+    centred above a 22px/30px label in the light heading face, capitals, dark
+    green, centred. The second column starts 120px lower and the third 240px.
+  */
+  .ifeat { display: grid; gap: var(--s-12); margin: 0; padding: 0; list-style: none; text-align: center; }
+  @media (min-width: 900px) {
+    .ifeat {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      margin-inline: calc((100% - min(75rem, 100vw - 2 * var(--gutter))) / 2);
+    }
+    .ifeat__item:nth-child(3n + 2) { margin-top: 120px; }
+    .ifeat__item:nth-child(3n) { margin-top: 240px; }
+  }
+  .ifeat__icon { display: flex; justify-content: center; margin-bottom: var(--s-8); }
+  .ifeat__icon :global(img) { display: block; width: 70px; height: 70px; }
+  .ifeat__title {
+    max-width: 16em;
+    margin: 0 auto;
+    font-family: var(--font-heading);
+    font-size: 1.375rem;
+    line-height: 1.36;
+    font-weight: var(--fw-heading-light);
+    text-transform: uppercase;
+    color: var(--tone-fg);
+  }
+</style>

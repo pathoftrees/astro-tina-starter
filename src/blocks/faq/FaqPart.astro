@@ -1,0 +1,10 @@
+---
+/** The FAQ as a page part: maps the page's fields to Faq's props. */
+import { tinaField } from '@tinacms/astro/tina-field'
+import Faq from './Faq.astro'
+import type { PartProps } from '../core/render'
+
+type Props = PartProps
+const { data } = Astro.props
+---
+<Faq faqs={data.faqs} heading={data.faqHeading} wave={!!data.faqWave} fields={{ faqs: tinaField(data, 'faqs'), heading: tinaField(data, 'faqHeading') }} />

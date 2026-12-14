@@ -1,0 +1,127 @@
+---
+import { listPageUrl, urlFor } from '../core/urls'
+/**
+ * The blog list.
+ *
+ * The newest three posts in the home page's "Latest Blog" layout, on every
+ * page, then the other posts in a grid, eight per page, with numbered pages at
+ * /<page>/page/2/ and on.
+ *
+ * Grid at 1440: two 564px columns 70px apart, 70px between rows;
+ * photo 564 by 300, cover, rounded on the right only (0 263px 263px 0);
+ * title 30px/42px in the bold heading face, capitals, 2px tracking; "Read
+ * More" as the latest posts. Page numbers Lato 22px, 15px apart, the current
+ * one dark green, the others the deeper gold (#d4af7e on white would be 2.1:1).
+ */
+import UploadImage from '../../components/UploadImage.astro'
+import Band from '../../components/Band.astro'
+import LatestPosts from '../latestPosts/LatestPosts.astro'
+import { LATEST, PER_PAGE, pageCountFor } from '../../lib/post-list'
+
+interface Props {
+  posts: any[]
+  heading?: any
+  field?: string
+  /** 1-based page of the grid. */
+  page?: number
+  /** Where page 1 lives; later pages are listPageUrl(base, n) (core/urls.ts). */
+  base: string
+}
+const { posts = [], heading, field, page = 1, base } = Astro.props
+const rest = posts.slice(LATEST)
+const pageCount = pageCountFor(posts.length)
+const shown = rest.slice((page - 1) * PER_PAGE, page * PER_PAGE)
+const hrefFor = (n: number) => listPageUrl(base, n)
+const cardImage = (p: any) => p.cardImage || p.image
+---
+<LatestPosts posts={posts.slice(0, LATEST)} heading={heading} field={field} />
+
+{shown.length > 0 && (
+  <Band tone="white">
+    <ul class="pgrid">
+      {shown.map((p: any) => (
+        <li class="pcard">
+          {cardImage(p) && (
+            <a class="pcard__image" href={urlFor('post', p)} tabindex="-1" aria-hidden="true">
+              <UploadImage src={cardImage(p)} alt="" sizes="(min-width: 800px) 564px, 100vw" widths={[564, 1128]} />
+            </a>
+          )}
+          <h3 class="pcard__title"><a href={urlFor('post', p)}>{p.title}</a></h3>
+          <a class="pcard__more" href={urlFor('post', p)}>Read More<span class="visually-hidden">: {p.title}</span></a>
+        </li>
+      ))}
+    </ul>
+
+    {pageCount > 1 && (
+      <nav class="pager" aria-label="Blog pages">
+        {page > 1 && <a class="pager__link" href={hrefFor(page - 1)}>&lt; Previous</a>}
+        {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) =>
+          n === page
+            ? <span class="pager__link pager__link--current" aria-current="page">{n}</span>
+            : <a class="pager__link" href={hrefFor(n)}>{n}</a>
+        )}
+        {page < pageCount && <a class="pager__link" href={hrefFor(page + 1)}>Next &gt;</a>}
+      </nav>
+    )}
+  </Band>
+)}
+
+<style>
+  .pgrid { display: grid; gap: var(--s-12); margin: 0; padding: 0; list-style: none; }
+  @media (min-width: 800px) {
+    .pgrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 70px;
+      margin-inline: calc((100% - min(75rem, 100vw - 2 * var(--gutter))) / 2);
+    }
+  }
+  .pcard__image { display: block; aspect-ratio: 564 / 300; overflow: hidden; border-radius: 0 263px 263px 0; }
+  .pcard__image :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pcard__title {
+    margin: var(--s-6) 0 var(--s-4);
+    font-family: var(--font-heading);
+    font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+    line-height: 1.4;
+    font-weight: var(--fw-heading-bold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .pcard__title a { color: var(--c-primary); text-decoration: none; }
+  .pcard__title a:hover { text-decoration: underline; }
+  .pcard__more {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-family: var(--font-heading);
+    font-size: 1.125rem;
+    font-weight: var(--fw-heading-light);
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--c-accent-deep);
+    background: linear-gradient(currentColor, currentColor) no-repeat left calc(50% + 0.75em) / calc(100% - 1.1em) 1px;
+  }
+  .pcard__more::after { content: '›'; margin-left: 0.4em; }
+  .pcard__more:hover { color: var(--c-primary); }
+
+  .pager { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 15px; margin-top: var(--s-16); }
+  .pager__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--tap);
+    min-height: var(--tap);
+    font-size: 1.375rem;
+    text-decoration: none;
+    color: var(--c-accent-deep);
+  }
+  a.pager__link:hover { color: var(--c-primary); text-decoration: underline; }
+  .pager__link--current { color: var(--c-primary); font-weight: 700; }
+  .visually-hidden {
+    position: absolute;
+    width: 1px; height: 1px;
+    margin: -1px; padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

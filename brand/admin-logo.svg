@@ -1,0 +1,8 @@
+<!-- PLACEHOLDER. Replace with your own logo.
+     Kept deliberately plain so it is obvious this is not final. -->
+<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Site content">
+  <rect x="2" y="2" width="28" height="28" rx="7" fill="#2F4F4F"/>
+  <path d="M10 20.5c2.2-6 3.6-9 6-9s3.8 3 6 9" stroke="#E8C99B" stroke-width="2.4"
+        stroke-linecap="round" fill="none"/>
+  <circle cx="16" cy="24.5" r="1.6" fill="#E8C99B"/>
+</svg>

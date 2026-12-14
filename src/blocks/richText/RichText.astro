@@ -1,0 +1,311 @@
+---
+/** Text: a heading, words and an optional photo. Layouts: full (photo beside),
+ * centred, centred text, boxed (an inset colour box) and article (long text
+ * with its own subheadings). */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'
+import { tinaField } from '@tinacms/astro/tina-field'
+import Band from '../../components/Band.astro'
+import BookingActions from '../../components/BookingActions.astro'
+import RichHeading from '../../components/RichHeading.astro'
+import UploadImage from '../../components/UploadImage.astro'
+import { actionPropsFor, isPhoto, richTextComponents, SECTION_IMAGE_SIZES, type SectionProps } from '../core/render'
+import { art } from '../core/artwork'
+
+type Props = SectionProps
+const { block, tone, settings, phone } = Astro.props
+const layout = block.layout ?? 'full'
+const actionProps = actionPropsFor(settings, phone)
+const split = layout === 'full' && block.image
+/* With a lead line the heading and lead run across the top, above both the
+   words and the photo — a home page welcome section. */
+const lead = block.lead?.trim()
+const texture = art('bandTexture')
+---
+{(() => {
+  /* Markup shared by both layouts below. In the template, not the
+     frontmatter: Astro's frontmatter cannot hold markup. */
+  const body = (
+    <>
+      {!lead && <RichHeading content={block.heading} tinaField={tinaField(block, 'heading')} />}
+      <div class="blk__prose" data-tina-field={tinaField(block, 'body')}>
+        <TinaMarkdown content={block.body} components={richTextComponents} />
+      </div>
+      {/* Button only beside a photo: when several of these rows sit
+          close together, the phone link repeated in each reads as
+          clutter. */}
+      {block.showActions && <BookingActions {...actionProps} phone={split ? undefined : phone} />}
+    </>
+  )
+
+  /* An inset colour box on the page background, with the photo bleeding to
+     the box's own edge — a call-to-action band. The Band
+     stays neutral and the box carries the tone. */
+  if (layout === 'boxed') return (
+    <Band tone="white" wave={block.wave}>
+      <div class:list={['boxed', `boxed--${tone}`, block.image && 'boxed--split', isPhoto(block.image) && 'boxed--photo']}>
+        <div class="boxed__body">{body}</div>
+        {block.image && (
+          <div class="boxed__media" data-tina-field={tinaField(block, 'image')}>
+            <UploadImage src={block.image} alt={block.imageAlt} sizes="(min-width: 900px) 50vw, 100vw" />
+          </div>
+        )}
+      </div>
+    </Band>
+  )
+
+  return (
+    <Band tone={tone} wave={block.wave} softEdges={block.softEdges}>
+      {block.texture && texture && <img class="texture" src={texture} alt="" aria-hidden="true" loading="lazy" />}
+      {lead && (
+        <div class="blk__head">
+          <RichHeading content={block.heading} tinaField={tinaField(block, 'heading')} />
+          <p class="blk__lead" data-tina-field={tinaField(block, 'lead')}>{lead}</p>
+        </div>
+      )}
+      <div class:list={[
+        'blk',
+        `blk--${layout === 'centredText' ? 'centred blk--centred-text' : layout}`,
+        block.centreActions && 'blk--centre-actions',
+        split && 'blk--split',
+        split && block.imagePosition === 'left' && 'blk--image-left',
+      ]}>
+        <div class="blk__body">{body}</div>
+        {layout === 'full' && block.image && (
+          <div class="blk__media" data-tina-field={tinaField(block, 'image')}>
+            <UploadImage src={block.image} alt={block.imageAlt} sizes={SECTION_IMAGE_SIZES} />
+          </div>
+        )}
+      </div>
+    </Band>
+  )
+})()}
+
+<style>
+  .blk__prose :global(p) { margin-block: var(--s-4); }
+  .blk__prose :global(p:first-child) { margin-top: 0; }
+  .blk__prose :global(p) { color: var(--tone-muted); }
+
+  /* ---- richText layouts --------------------------------------------------- */
+  /*
+    Words beside a photo: two equal halves,
+    the photo 565px with 35px of air either side of the join, heading 30px/40px,
+    and 100px rounded corners on the photographs (a shaped PNG's own
+    transparency carries its outline instead).
+  */
+  /* Stacked, the photo comes first whichever side it takes when wide. */
+  .blk--split { display: grid; gap: var(--s-8); align-items: center; }
+  .blk--split .blk__media { order: -1; }
+  @media (min-width: 900px) {
+    .blk--split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4.375rem; }
+    .blk--split .blk__media { order: 0; }
+    .blk--image-left .blk__media { order: -1; }
+    .blk--split :global(h2) { font-size: clamp(1.5rem, 1rem + 1.1vw, 1.875rem); line-height: 1.33; }
+  }
+  .blk--split :global(h2) { margin-top: 0; }
+  .blk__media :global(img) { display: block; width: 100%; height: auto; border-radius: 100px; }
+
+  /* A 750px column centred on the page, heading centred but
+     the paragraphs ranged left inside it. */
+  .blk--centred { max-width: 47rem; margin-inline: auto; }
+  .blk--centred :global(h2) { text-align: center; }
+  /* A featured section: a wider 930px column with the
+     paragraphs centred too, and the button centred under them. */
+  .blk--centred-text { max-width: 58rem; text-align: center; }
+  /* The global paragraph measure (670px) would leave the text ranged to the
+     left of the 930px column; this fills it, centred. */
+  .blk--centred-text :global(p) { max-width: none; margin-inline: auto; }
+  .blk--centred-text :global(.actions) { justify-content: center; }
+
+  /*
+    Article: long text with its own subheadings (e.g. privacy, terms and
+    disclaimer pages, which are plain text). The blog article's
+    measurements: a 900px column, 17px/30px muted paragraphs, subheadings
+    in the bold heading face, deeper gold, not capitals.
+  */
+  .blk--article { max-width: var(--article-width, 56.25rem); margin-inline: auto; }
+  /*
+    Optional tokens (tokens.css lists them) set the type and the space around
+    each element; unset, every value is the template's original. Spaces are
+    margins, so between two elements the larger of the two applies.
+  */
+  .blk--article .blk__prose { font-size: var(--article-text-size, 1.0625rem); line-height: var(--article-leading, 1.76); font-weight: var(--article-text-weight, inherit); }
+  .blk--article .blk__prose :global(p) { max-width: none; margin: 0 0 var(--article-p-space, 1.5rem); color: var(--article-text-color, var(--tone-muted)); }
+  .blk--article .blk__prose :global(h2),
+  .blk--article .blk__prose :global(h3) {
+    margin: var(--s-12) 0 var(--s-4);
+    font-family: var(--font-heading);
+    font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+    line-height: 1.3;
+    font-weight: var(--article-heading-weight, var(--fw-heading-bold));
+    letter-spacing: var(--article-heading-tracking, 1px);
+    text-transform: var(--article-heading-case, none);
+    color: var(--article-heading-color, var(--c-accent-deep));
+  }
+  .blk--article .blk__prose :global(h2) {
+    margin: var(--article-h2-space-above, var(--s-12)) 0 var(--article-h2-space-below, var(--s-4));
+    font-size: var(--article-h2-size, clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem));
+    line-height: var(--article-h2-leading, 1.3);
+  }
+  .blk--article .blk__prose :global(h3) {
+    margin: var(--article-h3-space-above, var(--s-12)) 0 var(--article-h3-space-below, var(--s-4));
+    font-family: var(--article-h3-font, var(--font-heading));
+    font-size: var(--article-h3-size, clamp(1.25rem, 1rem + 0.6vw, 1.5rem));
+    line-height: var(--article-h3-leading, 1.3);
+    font-weight: var(--article-h3-weight, var(--article-heading-weight, var(--fw-heading-bold)));
+  }
+  /* A rule under each h3 inside an h2's section when the site's tokens ask
+     for one: a CV's role headings. None by default. An h3
+     before the first h2 is the document's subtitle (a CV's job title)
+     and has no rule. */
+  .blk--article .blk__prose :global(h2 ~ h3) {
+    padding-bottom: var(--article-h3-rule-gap, 0);
+    border-bottom: var(--article-h3-rule, none);
+  }
+  /* The subtitle keeps its own space below; the rule's gap is not there. */
+  .blk--article .blk__prose :global(h3:not(h2 ~ h3)) {
+    margin-bottom: var(--article-subtitle-space-below, var(--s-4));
+    font-family: var(--article-subtitle-font, var(--article-h3-font, var(--font-heading)));
+    font-size: var(--article-subtitle-size, var(--article-h3-size, clamp(1.25rem, 1rem + 0.6vw, 1.5rem)));
+    line-height: var(--article-subtitle-leading, var(--article-h3-leading, 1.3));
+    font-weight: var(--article-subtitle-weight, var(--article-h3-weight, var(--article-heading-weight, var(--fw-heading-bold))));
+  }
+  /* A document that starts with its own title (a CV on a plain page). */
+  .blk--article .blk__prose :global(h1) {
+    margin: 0 0 var(--s-4);
+    font-family: var(--font-heading);
+    font-size: var(--t-h1);
+    line-height: var(--article-title-leading, var(--lh-tight));
+    font-weight: var(--article-title-weight, var(--fw-heading-bold));
+    text-transform: var(--article-title-case, none);
+    color: var(--tone-fg);
+  }
+  /* The line straight after the title is its byline (a CV's contact line),
+     in the label face when the site's tokens say so. */
+  .blk--article .blk__prose :global(h1 + p) {
+    font-family: var(--article-byline-font, inherit);
+    font-size: var(--article-byline-size, inherit);
+    font-weight: var(--article-byline-weight, inherit);
+  }
+  .blk--article .blk__prose :global(h1 + p a) { font-weight: var(--article-byline-weight, 700); }
+  /* The last paragraph as a sign-off (a CV's contact links), with its own
+     space above, when the site's tokens say so. */
+  .blk--article .blk__prose :global(> p:last-child) {
+    margin-top: var(--article-signoff-space-above, 0);
+    margin-bottom: var(--article-signoff-space-below, var(--article-p-space, 1.5rem));
+    font-family: var(--article-signoff-font, inherit);
+    font-size: var(--article-signoff-size, inherit);
+    font-weight: var(--article-signoff-weight, inherit);
+  }
+  .blk--article .blk__prose :global(> p:last-child a) { font-weight: var(--article-signoff-weight, 700); }
+  /* Small run-in labels between h3s: a CV's focus areas. */
+  .blk--article .blk__prose :global(h4) {
+    margin: var(--article-h4-space-above, var(--s-8)) 0 var(--article-h4-space-below, var(--s-2));
+    font-family: var(--font-label, var(--font-body));
+    font-size: var(--t-sm);
+    font-weight: var(--article-h4-weight, 700);
+    letter-spacing: 0.02em;
+    line-height: var(--article-h4-leading, var(--lh-heading));
+    text-transform: var(--article-h4-case, none);
+    color: var(--tone-fg);
+  }
+  .blk--article .blk__prose :global(h3 + h4) { margin-top: var(--article-h4-space-above, var(--s-4)); }
+  /* A label straight after a list can sit closer than one after a paragraph
+     (margins collapse to the larger, so this needs its own value). */
+  .blk--article .blk__prose :global(ul + h4),
+  .blk--article .blk__prose :global(ol + h4) { margin-top: var(--article-h4-space-after-list, var(--article-h4-space-above, var(--s-8))); }
+  .blk--article .blk__prose :global(> :first-child) { margin-top: 0; }
+  .blk--article .blk__prose :global(ul),
+  .blk--article .blk__prose :global(ol) { margin: 0 0 var(--article-list-space, 1.5rem); padding-left: 1.25em; color: var(--article-text-color, var(--tone-muted)); }
+  .blk--article .blk__prose :global(li) { margin-bottom: var(--article-item-space, var(--s-2)); }
+  .blk--article .blk__prose :global(li > ul),
+  .blk--article .blk__prose :global(li > ol) { margin: var(--article-item-space, var(--s-2)) 0 0; }
+  .blk--article .blk__prose :global(li > p) { margin: 0; }
+  .blk--article .blk__prose :global(strong) { color: var(--tone-fg); font-weight: var(--article-strong-weight, bolder); }
+  .blk--article .blk__prose :global(a) { color: var(--c-primary); font-weight: 700; }
+  /* Buttons centred under left-ranged paragraphs. */
+  .blk--centre-actions :global(.actions) { justify-content: center; }
+
+  /* ---- boxed (a call-to-action box) ------------------------ */
+  .boxed {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--box-bg);
+    color: var(--box-fg);
+  }
+  .boxed__body { padding: var(--s-12) var(--s-8); }
+  @media (min-width: 900px) {
+    /* Wider and shorter than a half-and-half split: the words take three
+       fifths, and the photo two. */
+    .boxed--split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
+    .boxed__body { padding: var(--s-8) var(--s-12); align-self: center; }
+  }
+  /*
+    The wave between the green and the photo is baked into the image: the PNG
+    carries a transparent wavy left edge, so the box colour shows through it.
+    `object-fit: cover` was cropping that edge off, which is why the join read
+    as a hard vertical line. `contain`, bottom-aligned, keeps the curve.
+  */
+  .boxed__media { display: flex; align-items: flex-end; justify-content: flex-end; }
+  .boxed__media :global(img) { display: block; width: 100%; height: auto; }
+  /*
+    A rectangular photograph is cropped to the box rather than setting its
+    height: 456 by 570, object-fit cover, beside 744px of words, so the box
+    is as tall as the words need. Stacked, a
+    landscape crop keeps a portrait photo from filling the phone screen.
+  */
+  .boxed--photo .boxed__media :global(img) { aspect-ratio: 4 / 3; object-fit: cover; }
+  @media (min-width: 900px) {
+    /* 571px tall at 1440; without a floor the box came out at 429. */
+    .boxed--photo { grid-template-columns: minmax(0, 744fr) minmax(0, 456fr); min-height: 33rem; }
+    .boxed--photo .boxed__media { position: relative; min-height: 100%; }
+    .boxed--photo .boxed__media :global(img) { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
+    .boxed--photo .boxed__body { padding-block: var(--s-16); }
+  }
+  /* 38px against the page's 44px, which is what keeps the box no
+     taller than its photo. Gold on the dark box. */
+  .boxed :global(h2) {
+    color: var(--box-heading, var(--box-fg));
+    font-size: clamp(1.625rem, 1.2rem + 1.35vw, 2.375rem);
+    /* :global reaches RichHeading's h2; its default top margin added 30px. */
+    margin: 0 0 1.25rem;
+  }
+  /* 16px on 24px here, a size down from body copy elsewhere. */
+  .boxed .blk__prose :global(p) { color: var(--box-muted); font-size: 1rem; line-height: 1.5; }
+
+  .boxed--dark  { --box-bg: var(--c-primary); --box-fg: var(--c-surface); --box-muted: var(--tone-dark-muted); --box-heading: var(--c-accent);
+                  --c-btn-bg: var(--c-accent); --c-btn-fg: var(--c-primary); --c-action-link: var(--c-accent); }
+  .boxed--tan   { --box-bg: var(--c-accent);  --box-fg: var(--c-primary); --box-muted: var(--tone-tan-muted);
+                  --c-btn-bg: var(--c-primary); --c-btn-fg: var(--c-accent); --c-action-link: var(--c-primary); }
+  .boxed--mint  { --box-bg: var(--c-mint);    --box-fg: var(--c-text);    --box-muted: var(--c-text-muted); }
+  .boxed--cream { --box-bg: var(--c-cream);   --box-fg: var(--c-text);    --box-muted: var(--c-text-muted); }
+  .boxed--white { --box-bg: var(--c-surface); --box-fg: var(--c-text);    --box-muted: var(--c-text-muted); }
+
+  /* ---- text with a lead line (a home page welcome) ---------- */
+  /*
+    At 1440: heading 40px/56px ranged left across the container, the
+    lead under it in Lato 26px/31px weight 300 in the dark green, then 70px to
+    the photo row. The photo row keeps the button-only rule for text beside
+    a photo.
+  */
+  .blk__head { margin-bottom: clamp(2rem, 4.9vw, 4.375rem); }
+  .blk__head :global(h2) { margin: 0 0 var(--s-4); }
+  .blk__lead {
+    max-width: none;
+    margin: 0;
+    font-size: clamp(1.25rem, 1rem + 0.9vw, 1.625rem);
+    line-height: 1.2;
+    font-weight: 300;
+    color: var(--tone-fg);
+  }
+
+  /* Gold line texture behind a section's content. */
+  .texture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .texture ~ :global(*) { position: relative; }
+</style>

@@ -1,0 +1,19 @@
+{
+  "_note": "Settings the code needs that are not content you edit in the editor. Explained in docs/CUSTOMISING.md.",
+  "siteUrl": "https://<your-site>.example",
+  "businessType": "LocalBusiness",
+  "country": "AU",
+  "postCategories": [
+    "News",
+    "Uncategorized"
+  ],
+  "editor": {
+    "toneLabels": {
+      "white": "White",
+      "cream": "Light",
+      "mint": "Soft colour",
+      "tan": "Accent colour",
+      "dark": "Dark"
+    }
+  }
+}

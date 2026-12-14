@@ -1,0 +1,152 @@
+---
+/**
+ * Frequently asked questions: a heading and one <details> pill per question.
+ * Shared by pages and blog posts. Moved unchanged from PageBody.
+ */
+import { tinaField } from '@tinacms/astro/tina-field'
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'
+import ContentImage from '../../components/ContentImage.astro'
+import Band from '../../components/Band.astro'
+import RichHeading from '../../components/RichHeading.astro'
+import type { CustomComponentsMap } from '@tinacms/astro/types'
+import { jsonLd, plainText } from '../core/render'
+
+interface Props {
+  faqs?: any[] | null
+  heading?: any
+  fields?: { faqs?: string; heading?: string }
+  /** Curved top edge over the section above. */
+  wave?: boolean
+}
+const { heading, fields = {}, wave = false } = Astro.props
+const faqs = (Astro.props.faqs ?? []).filter((f: any) => f?.question)
+const answerComponents: CustomComponentsMap = { img: ContentImage }
+
+/* The same questions and answers for search engines (FAQPage), in plain
+   text. Only questions that have an answer: the type requires both. */
+const answered = faqs
+  .map((faq: any) => ({ question: faq.question, answer: plainText(faq.answer) }))
+  .filter((qa: any) => qa.answer)
+const faqPage = answered.length > 0 && {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: answered.map((qa: any) => ({
+    '@type': 'Question',
+    name: qa.question,
+    acceptedAnswer: { '@type': 'Answer', text: qa.answer },
+  })),
+}
+---
+{faqs.length > 0 && (
+    <Band tone="white" wave={wave}>
+      <div class="faq" data-tina-field={fields.faqs}>
+        <RichHeading
+          content={heading}
+          fallback="Frequently asked questions"
+          class="faq__heading"
+          tinaField={fields.heading}
+        />
+        <!--
+          <details> rather than JavaScript accordions: works with no script,
+          is keyboard accessible by default, and the answers stay in the page
+          for search engines rather than being hidden behind a click handler.
+        -->
+        {faqs.map((faq: any) => faq?.question && (
+          <details class="faq__item">
+            <summary data-tina-field={tinaField(faq, 'question')}>{faq.question}</summary>
+            <div class="faq__answer" data-tina-field={tinaField(faq, 'answer')}>
+              <TinaMarkdown content={faq.answer} components={answerComponents} />
+            </div>
+          </details>
+        ))}
+      </div>
+      {faqPage && <script type="application/ld+json" set:html={jsonLd(faqPage)} />}
+    </Band>
+)}
+
+<style>
+  /* ---- FAQ --------------------------------------------------------------- */
+  .faq :global(.faq__heading) { text-align: center; margin-bottom: var(--s-12); }
+  /*
+    When the FAQ follows another white section, the two bands collapse the
+    padding between them and the gap shrinks to about 114px at 1440. Only in
+    that case, top the heading up to a 150px gap; after a coloured band the
+    FAQ keeps its own padding.
+  */
+  :global(.band--white + .band--white) .faq :global(.faq__heading) {
+    margin-top: max(2.1rem, calc(min(150px, 10.4vw) - var(--s-section)));
+  }
+  .faq__item { margin-bottom: var(--s-4); }
+  .faq__item summary {
+    /* A comfortable tap target, and a pointer so it reads as interactive. */
+    position: relative;
+    min-height: var(--tap);
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    /* Clear of the 80px end segment. */
+    padding: var(--s-4) calc(80px + var(--s-4)) var(--s-4) var(--s-6);
+    background: var(--c-mint-deep);
+    /* Rows are full pills; on a phone, 16px corners. */
+    --faq-radius: 999px;
+    border-radius: var(--faq-radius);
+    font-family: var(--font-heading);
+    font-size: 1.25rem;
+    font-weight: var(--fw-heading-bold);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    cursor: pointer;
+    list-style: none;
+  }
+  .faq__item summary::-webkit-details-marker { display: none; }
+  /*
+    The right-hand 80px of the pill is
+    a darker segment (::before, #c3d5d0), and inside it sits an OUTLINED 22px
+    square — 2px #5c706c border, 3px radius, 32px from the right — holding a
+    14px +/− in the same colour. The glyph is drawn with gradients (bars 12px
+    by 2.5px, Font Awesome's plus at 14px) so it needs no icon font.
+  */
+  .faq__item summary::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 80px;
+    background: var(--c-mint-shade);
+    border-radius: 0 var(--faq-radius) var(--faq-radius) 0;
+  }
+  /* On a phone: 16px/20px titles, 20px padding, 16px corners, the same 80px
+     segment, with the text kept clear of it. */
+  @media (max-width: 767.98px) {
+    .faq__item summary {
+      --faq-radius: 16px;
+      padding: 20px calc(80px + 12px) 20px 20px;
+      font-size: 1rem;
+      line-height: 1.25;
+    }
+  }
+  .faq__item summary::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 32px;
+    width: 22px;
+    height: 22px;
+    margin-top: -11px;
+    box-sizing: border-box;
+    border: 2px solid var(--c-sage);
+    border-radius: 3px;
+    background:
+      linear-gradient(var(--c-sage), var(--c-sage)) center / 12px 2.5px no-repeat,
+      linear-gradient(var(--c-sage), var(--c-sage)) center / 2.5px 12px no-repeat;
+  }
+  .faq__item[open] summary::after {
+    background: linear-gradient(var(--c-sage), var(--c-sage)) center / 12px 2.5px no-repeat;
+  }
+  /* Answers sit on the page background, not inside the pill. */
+  .faq__answer { padding: var(--s-6); font-size: 1rem; }
+  .faq__answer :global(p:first-child) { margin-top: 0; }
+  .faq__answer :global(p), .faq__answer :global(li) { color: var(--tone-muted); }
+
+</style>

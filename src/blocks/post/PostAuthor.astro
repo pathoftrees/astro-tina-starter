@@ -1,0 +1,78 @@
+---
+import { urlFor } from '../core/urls'
+/**
+ * "Author" card under a blog post, from the author's Team entry.
+ *
+ * A 900px mint box, 60px padding, the photo beside "Author" (18px light), the
+ * name (30px bold), the profile introduction, and a button to the profile. The
+ * photo and the button come from the same Team entry as the profile, so they
+ * cannot drift.
+ */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'
+import ContentImage from '../../components/ContentImage.astro'
+import UploadImage from '../../components/UploadImage.astro'
+import Band from '../../components/Band.astro'
+import { hasText } from '../../lib/data'
+import type { CustomComponentsMap } from '@tinacms/astro/types'
+
+interface Props { author?: any }
+const { author } = Astro.props
+const text = hasText(author?.intro) ? author.intro : author?.summary
+const hasProfile = hasText(author?.bio) && author?._sys?.filename
+const components: CustomComponentsMap = { img: ContentImage }
+---
+{author?.name && (
+  <Band tone="white">
+    <aside class="author" aria-label="About the author">
+      {author.photo && (
+        <div class="author__photo">
+          <UploadImage src={author.photo} alt={author.name} sizes="160px" widths={[160, 320]} />
+        </div>
+      )}
+      <div class="author__words">
+        <p class="author__label">Author</p>
+        <p class="author__name">{author.name}</p>
+        {hasText(text) && (
+          <div class="author__text">
+            <TinaMarkdown content={text} components={components} />
+          </div>
+        )}
+        {hasProfile && (
+          <a class="author__more" href={urlFor('team', author)}>Get to know {author.name}</a>
+        )}
+      </div>
+    </aside>
+  </Band>
+)}
+
+<style>
+  .author {
+    display: grid;
+    gap: var(--s-6);
+    max-width: 56.25rem;
+    margin-inline: auto;
+    padding: clamp(1.5rem, 4vw, 3.75rem);
+    background: var(--c-mint);
+  }
+  @media (min-width: 700px) { .author { grid-template-columns: 160px minmax(0, 1fr); gap: var(--s-8); } }
+  .author__photo :global(img) { display: block; width: 160px; height: auto; }
+  .author__label { margin: 0; font-family: var(--font-heading); font-size: 1.125rem; font-weight: var(--fw-heading-light); color: var(--c-primary); }
+  .author__name { margin: 0 0 1.25rem; font-family: var(--font-heading); font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem); line-height: 1.2; font-weight: var(--fw-heading-bold); color: var(--c-primary); }
+  .author__text { font-size: 1rem; line-height: 1.6; color: var(--c-text-muted); }
+  .author__text :global(p) { margin: 0 0 var(--s-4); }
+  .author__more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 50px;
+    margin-top: var(--s-4);
+    padding: 13px 32px;
+    border-radius: 60px;
+    background: var(--c-accent);
+    font-size: 1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--c-primary);
+  }
+  .author__more:hover { background: var(--c-accent-deep); }
+</style>

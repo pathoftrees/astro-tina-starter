@@ -1,0 +1,11 @@
+# Redirects for addresses that no longer have a page, read by Cloudflare.
+#
+# One rule per line: old address, new address, 301 (a permanent move).
+# Cloudflare matches the address exactly, so write each rule twice, with and
+# without the final slash:
+#
+#   /old-page/ /new-page/ 301
+#   /old-page /new-page/ 301
+#
+# Always write 301: without it Cloudflare uses 302, which tells search engines
+# the move is temporary.

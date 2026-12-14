@@ -1,0 +1,140 @@
+---
+/**
+ * A team member's profile page, rendered from their Team entry.
+ *
+ * Fixed sections rather than blocks (a design decision): every profile has this shape — dark hero with name and role, a gold
+ * career section beside a photo, a white second
+ * section — so the owner fills in fields and the layout cannot drift. The
+ * "rest of the team" cards below are rendered by the route, outside the
+ * editable island, because they are other people's entries.
+ *
+ * Sizes in the comments below are at 1440px wide.
+ */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'
+import { tinaField } from '@tinacms/astro/tina-field'
+import ContentImage from '../../components/ContentImage.astro'
+import UploadImage from '../../components/UploadImage.astro'
+import Band from '../../components/Band.astro'
+import BookingActions from '../../components/BookingActions.astro'
+import RichHeading from '../../components/RichHeading.astro'
+import Hero from '../hero/Hero.astro'
+import { art } from '../core/artwork'
+import type { CustomComponentsMap } from '@tinacms/astro/types'
+
+interface Props { data: any; settings?: any; phone?: string }
+const { data, settings, phone } = Astro.props
+const richTextComponents: CustomComponentsMap = { img: ContentImage }
+const button = { bookingUrl: settings?.bookingUrl, label: settings?.bookingCta?.buttonLabel }
+const sectionShape = art('sectionShape')
+---
+<article class="profile">
+  <Hero
+    fallback={data.name}
+    boldFallback
+    subtitle={data.role}
+    intro={data.intro}
+    image={data.heroImage}
+    imageAnchor="centre"
+    settings={settings}
+    phone={phone}
+    fields={{
+      heading: tinaField(data, 'name'),
+      subtitle: tinaField(data, 'role'),
+      intro: tinaField(data, 'intro'),
+      image: tinaField(data, 'heroImage'),
+    }}
+  />
+
+  <!--
+    Gold career section. White on gold is about 2:1, so as on every other
+    gold band here, the words are dark green. Button only.
+  -->
+  <Band tone="tan" wave>
+    <div class="career">
+      <div class="career__body">
+        <RichHeading content={data.careerHeading} tinaField={tinaField(data, 'careerHeading')} />
+        {data.careerLead && (
+          <div class="career__lead prose" data-tina-field={tinaField(data, 'careerLead')}>
+            <TinaMarkdown content={data.careerLead} components={richTextComponents} />
+          </div>
+        )}
+        <div class="career__text prose" data-tina-field={tinaField(data, 'bio')}>
+          <TinaMarkdown content={data.bio} components={richTextComponents} />
+        </div>
+        <BookingActions {...button} />
+      </div>
+      {data.careerPhoto && (
+        <div class="career__photo" data-tina-field={tinaField(data, 'careerPhoto')}>
+          <UploadImage src={data.careerPhoto} alt={data.careerPhotoAlt} sizes="(min-width: 900px) 540px, 100vw" />
+        </div>
+      )}
+    </div>
+    {sectionShape && <img class="career__shape" src={sectionShape} alt="" aria-hidden="true" loading="lazy" />}
+  </Band>
+
+  <Band tone="white" wave>
+    <div class="about-person">
+      <RichHeading content={data.personHeading} tinaField={tinaField(data, 'personHeading')} />
+      {data.personBody && (
+        <div class="about-person__text prose" data-tina-field={tinaField(data, 'personBody')}>
+          <TinaMarkdown content={data.personBody} components={richTextComponents} />
+        </div>
+      )}
+      <BookingActions {...button} />
+    </div>
+  </Band>
+</article>
+
+<style>
+  /*
+    Career: two 600px halves; heading 44px/56px; lead Lato 26px/35px weight
+    300; body 18px/30px; photo 540 by 675 with 100px corners, on the right.
+    A gold tooth-curve shape (the sectionShape artwork, 450px) sits bottom centre.
+  */
+  .career { display: grid; gap: var(--s-12); align-items: start; }
+  @media (min-width: 900px) {
+    .career { grid-template-columns: minmax(0, 1fr) minmax(0, 540px); gap: 3.75rem; }
+  }
+  .career :global(h2) { margin-top: 0; }
+  .career__lead {
+    margin-bottom: var(--s-6);
+    font-size: clamp(1.25rem, 1rem + 0.9vw, 1.625rem);
+    line-height: 1.35;
+    font-weight: 300;
+    color: var(--tone-fg);
+  }
+  .career__text { font-size: 1.125rem; line-height: 1.67; color: var(--tone-fg); }
+  /* Stacked (at 375), the words come first and the photo follows. */
+  .career__photo :global(img) { display: block; width: 100%; height: auto; border-radius: 100px; }
+  .career__shape {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 450px;
+    max-width: 60vw;
+    height: auto;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  /* About the person: heading and a 930px column of text centred, 18px/30px weight
+     300, button centred below. */
+  /* Extra bottom padding here, because the cream curve of
+     the team section below rises into it; without the room the button sits
+     on the curve. The curve is 129/1920 of the width. */
+  .about-person {
+    max-width: 58rem;
+    margin-inline: auto;
+    padding-bottom: calc(100vw * 129 / 1920 + var(--s-8));
+    text-align: center;
+  }
+  .about-person :global(h2) { margin-top: 0; }
+  .about-person__text { font-size: 1.125rem; line-height: 1.67; font-weight: 300; color: var(--tone-muted); }
+  .about-person__text :global(p) { max-width: none; }
+  .about-person :global(.actions) { justify-content: center; }
+
+  .prose :global(p) { margin: 0 0 var(--s-4); }
+  .prose :global(p:last-child) { margin-bottom: 0; }
+  .prose :global(a) { color: var(--c-action-link, var(--c-accent-deep)); text-decoration: underline; }
+  .prose :global(a:hover) { text-decoration: none; }
+</style>

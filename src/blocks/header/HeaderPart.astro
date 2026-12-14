@@ -1,0 +1,9 @@
+---
+/** The header as a site part: maps Site Settings to SiteHeader's props. */
+import SiteHeader from './SiteHeader.astro'
+import type { LayoutPartProps } from '../core/render'
+
+type Props = LayoutPartProps
+const { settings, pathname } = Astro.props
+---
+<SiteHeader businessName={settings?.businessName ?? ''} bookingUrl={settings?.bookingUrl} settings={settings} pathname={pathname} />

@@ -1,0 +1,139 @@
+---
+import siteConfig from '../../site.config.json'
+import '../styles/fonts.css'
+import '../styles/tokens.css'
+import SiteFrame from '../components/SiteFrame.astro'
+import { absoluteUrl, jsonLd } from '../blocks/core/render'
+
+interface Props {
+  title: string
+  description?: string
+  /** The page's own name, for its breadcrumb. Defaults to the title up to
+      its first " | ". */
+  name?: string
+  settings?: any
+  locations?: any[]
+  /** A plain page: no site header or footer (the page's "Plain page" option). */
+  plain?: boolean
+  /** The page renders its own frame (SiteFrame): the 404 page, inside an
+      editor island. */
+  bare?: boolean
+}
+const { title, description, settings, plain = false, bare = false } = Astro.props
+const locations = Astro.props.locations ?? []
+
+const businessName = settings?.businessName ?? ''
+const primaryPhone = locations[0]?.phone
+
+/**
+ * Each location is its OWN LocalBusiness entity with distinct NAP data — not one
+ * business with a second address. Google treats them as separate entities,
+ * which matters for a business that competes on local search in several places.
+ */
+const siteUrl = absoluteUrl(siteConfig.siteUrl)
+const localBusiness = locations.map((loc: any) => ({
+  '@context': 'https://schema.org',
+  '@type': siteConfig.businessType ?? 'LocalBusiness',
+  name: `${businessName} — ${loc.name}`,
+  ...(siteUrl ? { url: siteUrl } : {}),
+  telephone: loc.phone,
+  email: loc.email,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: loc.streetAddress,
+    addressLocality: loc.suburb,
+    addressRegion: loc.state,
+    postalCode: loc.postcode,
+    addressCountry: siteConfig.country,
+  },
+  ...(loc.mapUrl ? { hasMap: loc.mapUrl } : {}),
+  // Only when the location has both: a position is a claim, never a default.
+  ...(typeof loc.latitude === 'number' && typeof loc.longitude === 'number'
+    ? { geo: { '@type': 'GeoCoordinates', latitude: loc.latitude, longitude: loc.longitude } }
+    : {}),
+}))
+
+/**
+ * Where this page sits: Home, then the page. The site's addresses are flat
+ * (one segment), so there is no level between them to name. Not on the home
+ * page, and not until site.config.json has the site's real address.
+ */
+const pagePath = Astro.url.pathname
+const pageUrl = absoluteUrl(siteConfig.siteUrl, pagePath)
+const pageName = Astro.props.name ?? title.split(' | ')[0]
+const breadcrumb = siteUrl && pageUrl && pagePath !== '/' && !pagePath.startsWith('/404') && pageName
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+        { '@type': 'ListItem', position: 2, name: pageName, item: pageUrl },
+      ],
+    }
+  : null
+---
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <!-- The site's icon: replace public/favicon.png (32x32) and favicon.ico. -->
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32" />
+    {description && <meta name="description" content={description} />}
+
+    <!-- Keeps search engines away until launch. Remove this line, and the
+         X-Robots-Tag header in public/_headers, when the site goes live
+         (docs/SETUP.md, "Going live"). -->
+    <meta name="robots" content="noindex, nofollow" />
+
+    {localBusiness.map((entity) => (
+      <script type="application/ld+json" set:html={jsonLd(entity)} />
+    ))}
+    {breadcrumb && <script type="application/ld+json" set:html={jsonLd(breadcrumb)} />}
+  </head>
+
+  <body>
+    {bare
+      ? <slot />
+      : <SiteFrame settings={settings} locations={locations} pathname={Astro.url.pathname} plain={plain}><slot /></SiteFrame>}
+  </body>
+</html>
+
+<style is:global>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--t-base);
+    /* Body text's weight, as a token: a font with only some weights (Fira
+       Sans: 300 and 500, no 400) draws an unset 400 in the nearest heavier
+       weight, 500 (CSS font matching). Items inherit
+       it and set a weight only where they need a different one. */
+    font-weight: var(--fw-body, 400);
+    line-height: var(--lh-body);
+    color: var(--c-text);
+    background: var(--c-bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-heading);
+    line-height: var(--lh-heading);
+    color: var(--c-primary);
+    text-wrap: balance;
+  }
+  h1 { font-size: var(--t-h1); line-height: var(--lh-tight); }
+  h2 { font-size: var(--t-h2); }
+  h3 { font-size: var(--t-h3); }
+
+  p { max-width: var(--w-prose); }
+
+  a { color: var(--c-link); }
+  a:focus-visible, button:focus-visible {
+    outline: 3px solid var(--c-accent);
+    outline-offset: 2px;
+  }
+
+  img { max-width: 100%; height: auto; }
+</style>

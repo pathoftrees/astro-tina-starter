@@ -1,0 +1,12 @@
+---
+/**
+ * Renders rich-text children with no wrapping element.
+ *
+ * Registered as the `p` override when rich text has to sit INSIDE another
+ * element — the page <h1>, for instance. @tinacms/astro's Container passes
+ * children to an override as a slot (see its Container.astro), so rendering
+ * just the slot drops the <p> that would otherwise be illegal inside a
+ * heading and would break the line layout.
+ */
+---
+<slot />

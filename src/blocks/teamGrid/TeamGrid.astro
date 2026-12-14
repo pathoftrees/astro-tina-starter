@@ -1,0 +1,29 @@
+---
+/** Picked team members. The layer across the top is the teamTopLayer
+ * artwork: mint with a cream stripe baked in, so it assumes a mint section
+ * above. */
+import { tinaField } from '@tinacms/astro/tina-field'
+import Band from '../../components/Band.astro'
+import BookingActions from '../../components/BookingActions.astro'
+import TeamCards from '../team/TeamCards.astro'
+import { actionPropsFor, type SectionProps } from '../core/render'
+
+type Props = SectionProps
+const { block, tone, settings, phone } = Astro.props
+const actionProps = actionPropsFor(settings, phone)
+const members = (block.members ?? []).map((m: any) => m?.member).filter((m: any) => m?.name)
+---
+<Band tone={tone} wave={block.wave}>
+  <TeamCards
+    heading={block.heading}
+    members={members}
+    topLayer={!!block.topLayer}
+    fields={{ heading: tinaField(block, 'heading'), members: tinaField(block, 'members') }}
+  />
+  {block.showActions && <div class="team__actions"><BookingActions {...actionProps} /></div>}
+</Band>
+
+<style>
+  /* ---- team on dark (a team section on a dark band) -------------------- */
+  .team__actions :global(.actions) { justify-content: center; margin-top: var(--s-16); }
+</style>

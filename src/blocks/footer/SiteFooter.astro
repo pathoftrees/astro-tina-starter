@@ -1,0 +1,280 @@
+---
+/**
+ * Site footer: logo, a contact column with every location and its map, the
+ * service link columns, socials, and a legal bar.
+ *
+ * Everything here comes from content — locations from that collection, the link
+ * columns and legal bar from Site Settings. Nothing is hardcoded, because a
+ * footer full of links baked into a component is the thing this architecture
+ * exists to avoid, and because a different footer should be an edit.
+ *
+ * Column headings are <p>, not <h2>. Eight footer link labels marked up as
+ * second-level headings would be nearly half the heading outline of every
+ * page.
+ */
+import UploadImage from '../../components/UploadImage.astro'
+import { editMark } from '../core/render'
+
+interface Props { locations?: any[]; businessName?: string; settings?: any }
+const locations = Astro.props.locations ?? []
+const businessName = Astro.props.businessName ?? ''
+const settings = Astro.props.settings ?? {}
+
+const telHref = (p?: string) => (p ? `tel:${p.replace(/[^0-9+]/g, '')}` : null)
+const groups = settings.footerGroups ?? []
+const socials = settings.socialLinks ?? []
+const legal = settings.legalLinks ?? []
+const primary = locations[0]
+
+/**
+ * Outline marks: ONE rounded square filling the 36px mark, with the glyph
+ * inside it, stroked at about 2px. Our own drawings rather than third-party
+ * SVG files of unknown licence. The square runs to the
+ * edge of the viewBox, so the anchor must not add a border of its own (it did,
+ * and read as a square inside a square).
+ */
+const SOCIAL_ICONS: Record<string, string> = {
+  facebook:
+    '<rect x="1" y="1" width="22" height="22" rx="3"/>' +
+    '<path d="M14.5 23V10.8c0-2 1.2-3.3 3.3-3.3H19.5"/>' +
+    '<path d="M11 13.5h8"/>',
+  instagram:
+    '<rect x="1" y="1" width="22" height="22" rx="6.5"/>' +
+    '<circle cx="12" cy="12" r="5.5"/>' +
+    '<circle cx="17.8" cy="6.2" r="1"/>',
+}
+
+---
+<footer class="ftr">
+  <div class="ftr__inner">
+    {settings.footerLogo && (
+      <a class="ftr__brand" href="/" aria-label={`${businessName} home`} data-tina-field={editMark(settings, 'footerLogo')}>
+        <UploadImage src={settings.footerLogo} alt={businessName} sizes="223px" widths={[223, 446]} />
+      </a>
+    )}
+
+    <div class="ftr__cols">
+      <!--
+        Every location, always, so a visitor can find the address of each
+        one. Driven by the locations collection, so N locations render and a
+        single-location business is simply N=1.
+      -->
+      <section class="ftr__contact" aria-label="Contact">
+        {primary?.phone && (
+          <p class="ftr__row">
+            <svg class="ftr__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/>
+            </svg>
+            <a href={telHref(primary.phone)}>{primary.phone}</a>
+          </p>
+        )}
+        {primary?.email && (
+          <p class="ftr__row">
+            <svg class="ftr__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6 10-6"/>
+            </svg>
+            <a href={`mailto:${primary.email}`}>{primary.email}</a>
+          </p>
+        )}
+
+        {/* A <div>, not a <p>: <address> is not allowed inside a paragraph, so
+            the parser closed the <p> early and moved the address out of the
+            row — which is why its styles never applied and it rendered italic. */}
+        {locations.map((loc: any) => (
+          <div class="ftr__row">
+            <svg class="ftr__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+            <address>
+              {loc.streetAddress}<br />
+              {[loc.suburb, loc.state, loc.postcode].filter(Boolean).join(' ')}
+            </address>
+          </div>
+        ))}
+
+        <!--
+          Flat images linking out, not embedded map iframes on every page.
+          Tiles are OpenStreetMap, which the attribution
+          below is required to credit.
+        -->
+        {locations.some((l: any) => l.mapImage) && (
+          <div class="ftr__maps">
+            {locations.map((loc: any) => loc.mapImage && (
+              <a class="ftr__map" href={loc.mapUrl ?? '#'} target="_blank" rel="noopener noreferrer">
+                <UploadImage src={loc.mapImage} alt={loc.mapImageAlt} sizes="(min-width: 900px) 260px, 45vw" />
+                <span class="ftr__map-label">{loc.name} — get directions</span>
+              </a>
+            ))}
+          </div>
+        )}
+
+        {socials.length > 0 && (
+          <ul class="ftr__social">
+            {socials.map((s: any) => s?.href && SOCIAL_ICONS[s.platform] && (
+              <li>
+                <a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.platform} data-tina-field={editMark(s, 'href')}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                       set:html={SOCIAL_ICONS[s.platform]} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <nav class="ftr__nav" aria-label="Footer">
+        {groups.map((g: any) => g?.heading && (
+          <div class="ftr__group">
+            <p class="ftr__group-head" data-tina-field={editMark(g, 'heading')}>
+              {g.href ? <a href={g.href}>{g.heading}</a> : g.heading}
+            </p>
+            {g.links?.length > 0 && (
+              <ul>
+                {g.links.map((l: any) => l?.label && (
+                  <li><a href={l.href ?? '#'} data-tina-field={editMark(l, 'label')}>{l.label}</a></li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+      </nav>
+    </div>
+
+    <div class="ftr__legal">
+      <p class="ftr__copy" data-tina-field={editMark(settings, 'copyright')}>{settings.copyright ?? `${businessName} ©`}</p>
+      {legal.length > 0 && (
+        <ul class="ftr__legal-links">
+          {legal.map((l: any) => l?.label && (
+            <li><a href={l.href ?? '#'} data-tina-field={editMark(l, 'label')}>{l.label}</a></li>
+          ))}
+        </ul>
+      )}
+      <p class="ftr__attrib">Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  /* The footer body; the legal strip below it is darker. */
+  .ftr {
+    background: var(--c-footer-bg);
+    color: var(--c-footer-heading);
+    font-size: 1rem;
+    padding-top: var(--s-16);
+  }
+  .ftr__inner {
+    max-width: var(--w-content);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .ftr__brand { display: block; width: fit-content; margin: 0 auto var(--s-16); }
+  .ftr__brand :global(img) { display: block; width: clamp(240px, 32vw, 400px); height: auto; }
+
+  /* Contact first on a phone, then the link columns. */
+  .ftr__cols { display: grid; gap: var(--s-12); }
+  @media (min-width: 900px) {
+    /* A 312px contact column (the width of the maps), then 60px. */
+    .ftr__cols { grid-template-columns: minmax(0, 19.5rem) minmax(0, 1fr); gap: 3.75rem; }
+  }
+
+  .ftr__row {
+    display: flex;
+    align-items: flex-start;
+    /* 30px icons with the text 20px clear of them. */
+    gap: 1.25rem;
+    margin: 0 0 var(--s-4);
+    max-width: none;
+  }
+  .ftr__icon { flex: none; width: 30px; height: 30px; color: var(--c-accent); }
+  /* Location names are addresses, not emphasis — browsers italicise <address>. */
+  .ftr__row address { font-style: normal; line-height: var(--lh-body); }
+  .ftr__row, .ftr__row address { color: var(--c-footer-link); }
+  .ftr a { color: var(--c-footer-link); text-decoration: none; }
+  .ftr a:hover { color: var(--c-accent); text-decoration: none; }
+
+  .ftr__maps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: var(--s-6); }
+  @media (min-width: 900px) { .ftr__maps { grid-template-columns: 1fr; max-width: 19.5rem; } }
+  .ftr__map { display: block; }
+  /* 312 by 160, flat on the left and fully rounded on the right, 6px
+     apart. */
+  .ftr__map :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 312 / 160;
+    object-fit: cover;
+    border-radius: 0 999px 999px 0;
+  }
+  /* The label is for screen readers and for anyone who cannot tell the image is
+     a link; the map itself carries the meaning visually. */
+  .ftr__map-label {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* 36px marks, 30px apart. The 44px anchors keep the tap target,
+     so the visible gap is made up as 22px between them. The -4px pulls the
+     first 36px mark flush with the column edge inside its 44px anchor. */
+  .ftr__social { display: flex; gap: 22px; margin: var(--s-8) 0 0 -4px; padding: 0; list-style: none; }
+  .ftr__social a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--tap);
+    height: var(--tap);
+    color: var(--c-accent);
+  }
+  .ftr__social svg { width: 36px; height: 36px; }
+  .ftr__social a:hover { color: var(--c-footer-heading); }
+
+  /* Columns wrap naturally rather than being pinned to a count, so adding a
+     service column does not need a CSS change. */
+  .ftr__nav {
+    display: grid;
+    gap: var(--s-8) var(--s-6);
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  }
+  .ftr__group-head {
+    margin: 0 0 var(--s-4);
+    font-family: var(--font-heading);
+    font-size: 1.125rem;
+    font-weight: var(--fw-heading-bold);
+    letter-spacing: var(--heading-tracking);
+    text-transform: uppercase;
+    color: var(--c-footer-heading);
+  }
+  .ftr__group-head a { color: var(--c-footer-heading); }
+  .ftr__group ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
+  .ftr__group li a {
+    display: inline-block;
+    padding-block: var(--s-1);
+    font-size: 1rem;
+  }
+
+  /* Full-bleed darker strip. Negative inline margin takes it back
+     out to the viewport edges from inside the centred container. */
+  .ftr__legal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-6);
+    margin-top: var(--s-16);
+    margin-inline: calc(50% - 50vw);
+    padding: var(--s-6) max(var(--gutter), calc(50vw - var(--w-content) / 2 + var(--gutter)));
+    background: var(--c-footer-strip);
+    /* 14px; text and links in the heading colour. */
+    font-size: 0.875rem;
+    color: var(--c-footer-heading);
+  }
+  .ftr__legal a { color: var(--c-footer-heading); }
+  .ftr__legal a:hover { color: var(--c-accent); }
+  .ftr__copy { margin: 0; }
+  .ftr__legal-links { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-6); margin: 0; padding: 0; list-style: none; }
+  .ftr__attrib { margin: 0; margin-left: auto; font-size: var(--t-xs); opacity: 0.75; }
+</style>

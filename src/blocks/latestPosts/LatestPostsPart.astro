@@ -1,0 +1,12 @@
+---
+/** "Latest Blog" as a page part, on the page that turns it on. */
+import { tinaField } from '@tinacms/astro/tina-field'
+import LatestPosts from './LatestPosts.astro'
+import type { PartProps } from '../core/render'
+
+type Props = PartProps
+const { data, posts = [] } = Astro.props
+---
+{data.showLatestPosts && (
+  <LatestPosts posts={posts} heading={data.latestPostsHeading} field={tinaField(data, 'latestPostsHeading')} />
+)}

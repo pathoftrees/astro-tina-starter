@@ -1,0 +1,46 @@
+{
+  "businessName": "Business Name",
+  "bookingUrl": "/contact-us/",
+  "footerLogo": "/uploads/placeholder-logo.png",
+  "footerGroups": [
+    {
+      "heading": "Services",
+      "href": "/services/",
+      "links": [
+        {
+          "label": "Service One",
+          "href": "/services/"
+        },
+        {
+          "label": "Service Two",
+          "href": "/services/"
+        }
+      ]
+    }
+  ],
+  "socialLinks": [],
+  "legalLinks": [
+    {
+      "label": "Privacy Policy",
+      "href": "/privacy/"
+    }
+  ],
+  "copyright": "Business Name ©",
+  "headerLogo": "/uploads/placeholder-logo.png",
+  "navItems": [
+    {
+      "label": "Services",
+      "href": "/services/"
+    },
+    {
+      "label": "Blog",
+      "href": "/blog/"
+    },
+    {
+      "label": "Contact Us",
+      "href": "/contact-us/"
+    }
+  ],
+  "notFoundHeading": "Page not found",
+  "notFoundBody": "The page you were looking for is not here. [Go to the home page](/)."
+}

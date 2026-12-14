@@ -1,0 +1,33 @@
+---
+/** Photo gallery. Tiles of one size, each photo cropped to fit (387 by 286,
+ * object-fit cover). */
+import { tinaField } from '@tinacms/astro/tina-field'
+import Band from '../../components/Band.astro'
+import RichHeading from '../../components/RichHeading.astro'
+import UploadImage from '../../components/UploadImage.astro'
+import type { SectionProps } from '../core/render'
+
+type Props = SectionProps
+const { block, tone } = Astro.props
+const images = (block.images ?? []).filter((item: any) => item?.image)
+---
+<Band tone={tone} wave={block.wave}>
+  <RichHeading content={block.heading} tinaField={tinaField(block, 'heading')} class="gallery__heading" />
+  <ul class="gallery" data-tina-field={tinaField(block, 'images')}>
+    {images.map((item: any) => (
+      <li class="gallery__item" data-tina-field={tinaField(item, 'image')}>
+        <UploadImage src={item.image} alt={item.alt ?? ''} sizes="(min-width: 900px) 387px, 100vw" />
+      </li>
+    ))}
+  </ul>
+</Band>
+
+<style>
+  /* ---- gallery ------------------------------------------------------------- */
+  /* Three 387px photos 20px apart with 20px corners; stacked at 375. */
+  :global(.gallery__heading) { text-align: center; margin-top: 0; }
+  .gallery { display: grid; gap: 20px; margin: var(--s-12) 0 0; padding: 0; list-style: none; align-items: start; }
+  @media (min-width: 700px) { .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* Every tile the same size: 387 by 286, cropped. */
+  .gallery__item :global(img) { display: block; width: 100%; height: auto; aspect-ratio: 387 / 286; object-fit: cover; border-radius: 20px; }
+</style>

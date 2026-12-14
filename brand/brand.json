@@ -1,0 +1,7 @@
+{
+  "adminTitle": "Website content",
+  "logo": "brand/admin-logo.svg",
+  "favicon": "brand/admin-favicon.svg",
+  "_note": "Branding for the TinaCMS admin. `logo` is the small square mark; `wordmark` fills the wide nav slot. Edit this file and swap the SVGs to use your own. See scripts/whitelabel-admin.mjs.",
+  "wordmark": "brand/admin-wordmark.svg"
+}

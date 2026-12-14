@@ -1,0 +1,219 @@
+---
+/**
+ * A full-bleed horizontal band of colour with a centred container inside it.
+ *
+ * The page is a stack of these. A page can move through a fixed colour
+ * progression — dark hero, tan statement, white, dark, mint, white, white CTA,
+ * dark footer — and that sequence carries as much of the brand as the palette
+ * does. Making it a `tone` on each block keeps it in content, so an owner
+ * re-orders their own bands without touching a component.
+ *
+ * Full bleed is why this exists at all: a coloured section cannot live inside a
+ * max-width container, so the container moves inside the band.
+ */
+interface Props {
+  tone?: 'white' | 'cream' | 'mint' | 'tan' | 'dark'
+  class?: string
+  /** Skip the vertical rhythm — for bands that manage their own padding. */
+  flush?: boolean
+  /** Curved top edge, overlapping the band above. */
+  wave?: boolean
+  /**
+   * A soft two-hump curve along the top AND bottom of a band.
+   * PNGs used as CSS masks rather than <img>s, so the curve takes
+   * the band's colour and one pair of files serves every tone.
+   */
+  softEdges?: boolean | 'top' | 'bottom' | 'both' | 'none' | null
+  /** Start behind the bottom of the section above. */
+  tuck?: boolean | null
+  tinaField?: string
+}
+const { tone = 'white', class: className, flush = false, wave = false, softEdges = false, tuck = false, tinaField } = Astro.props
+/* `true` is both edges. A page can also need one edge at a time, e.g. a
+   first mint row that curves at the top only. */
+const soft = softEdges === true ? 'both' : softEdges === 'none' ? false : softEdges || false
+const softTopOn = soft === 'both' || soft === 'top'
+const softBottomOn = soft === 'both' || soft === 'bottom'
+
+/*
+ * Two edge PNGs, both 1920 wide. Rather than drawing each as a background on
+ * the NEIGHBOURING section (the top one along the bottom of the section above,
+ * the bottom one along the top of the section below), the band draws its own
+ * edges, for the same reason the wave does — re-ordering bands cannot strand
+ * a curve.
+ * Named in src/assets/shapes/index.ts (Vite fingerprints them);
+ * they are design chrome, not content, so they live outside src/assets/uploads.
+ */
+import { art } from '../blocks/core/artwork'
+const [softTop, softBottom] = [art('softEdgeTop'), art('softEdgeBottom')]
+const softStyle = soft
+  ? [softTop && `--soft-top: url("${softTop}");`, softBottom && `--soft-bottom: url("${softBottom}");`].filter(Boolean).join(' ') || undefined
+  : undefined
+
+/**
+ * A wave shape divider.
+ *
+ * It could be drawn as a BOTTOM shape on the preceding section, filled with the
+ * FOLLOWING section's colour and rotated 180° (`matrix(-1,0,0,-1,0,0)`).
+ * Rendering it instead as a TOP shape on the following band, filled with that
+ * band's own colour, is the same picture with none of the coupling: a band
+ * never has to know what colour comes after it, so re-ordering sections in the
+ * CMS cannot produce a wave in the wrong colour.
+ *
+ * preserveAspectRatio="none" is what lets one fixed path stretch to any width.
+ */
+const WAVE_PATH =
+  'M421.9,6.5c22.6-2.5,51.5,0.4,75.5,5.3c23.6,4.9,70.9,23.5,100.5,35.7c75.8,32.2,133.7,44.5,192.6,49.7' +
+  'c23.6,2.1,48.7,3.5,103.4-2.5c54.7-6,106.2-25.6,106.2-25.6V0H0v30.3c0,0,72,32.6,158.4,30.5c39.2-0.7,92.8-6.7,134-22.4' +
+  'c21.2-8.1,52.2-18.2,79.7-24.2C399.3,7.9,411.6,7.5,421.9,6.5z'
+---
+<section
+  class:list={['band', `band--${tone}`, flush && 'band--flush', wave && 'band--wave', softTopOn && 'band--soft-top', softBottomOn && 'band--soft-bottom', tuck && 'band--tuck', className]}
+  data-tina-field={tinaField}
+  style={softStyle}
+>
+  {wave && (
+    <svg class="band__wave" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path d={WAVE_PATH} />
+    </svg>
+  )}
+  <div class="band__inner">
+    <slot />
+  </div>
+</section>
+
+<style>
+  .band {
+    --wave-h: clamp(28px, 6.5vw, 103px);
+    position: relative;
+    background: var(--tone-bg);
+    color: var(--tone-fg);
+    padding-block: var(--s-section);
+  }
+
+  /* Sits ABOVE the band's own top edge, so it overlaps the band before it.
+     Rotated because the raw path fills the top of its box; we want the fill
+     against this band with the curve on the outside. */
+  .band__wave {
+    position: absolute;
+    /* 1px into its own band. The join lands on a fractional pixel (the wave
+       height is vw-based), and at 100% exactly the antialiased edge let the
+       band above show through as a hairline. */
+    bottom: calc(100% - 1px);
+    left: 0;
+    width: 100%;
+    height: var(--wave-h);
+    display: block;
+    transform: rotate(180deg);
+    fill: var(--tone-bg);
+    pointer-events: none;
+  }
+  .band--flush { padding-block: 0; }
+
+  /*
+    Soft curved top and bottom. Each pseudo is the
+    band's colour, cut to the curve by the PNG's alpha. aspect-ratio keeps
+    the curve's proportions at every width, as background-size: contain
+    would. Both overlap their own band by 1px so no seam shows (see the wave).
+    z-index lifts the bottom curve over the band that follows, which is also
+    positioned and would otherwise paint over it.
+  */
+  .band--soft-top::before,
+  .band--soft-bottom::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: 100%;
+    background: var(--tone-bg);
+    mask-repeat: no-repeat;
+    mask-size: 100% 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .band--soft-top::before {
+    bottom: calc(100% - 1px);
+    aspect-ratio: 1920 / 102;
+    mask-image: var(--soft-top);
+  }
+  .band--soft-bottom::after {
+    top: calc(100% - 1px);
+    aspect-ratio: 1920 / 99;
+    mask-image: var(--soft-bottom);
+  }
+  .band--soft-top > .band__inner,
+  .band--soft-bottom > .band__inner { position: relative; z-index: 1; }
+
+  /* The wave hangs above its own band and overlaps the one before it, so the
+     band BEFORE has to reserve room or the curve eats its content.
+     :has() is what lets a band react to the one that follows it; there is no
+     previous-sibling selector. */
+  .band:has(+ .band--wave) {
+    padding-bottom: calc(var(--s-section) + var(--wave-h) * 1.2);
+  }
+
+  /* The booking CTA overlaps whatever comes before it by its wave (see
+     BookingCta), so that band reserves the room. */
+  .band:has(+ .cta) {
+    padding-bottom: calc(var(--s-section) + min(200px, 13.9vw));
+  }
+
+  /*
+    Tuck: this band starts behind the bottom of the one above, pulled 220px
+    up under a call-to-action box, which stays on top. Here the band above is lifted over this one and its own
+    colour stops short, so the tucked band shows through underneath it.
+  */
+  .band--tuck {
+    --tuck: calc(min(220px, 15.3vw) + var(--s-section));
+    margin-top: calc(-1 * var(--tuck));
+    padding-top: calc(var(--s-section) + var(--tuck));
+  }
+  .band:has(+ .band--tuck) {
+    z-index: 1;
+    background: linear-gradient(to bottom,
+      var(--tone-bg) calc(100% - min(220px, 15.3vw) - var(--s-section)),
+      transparent 0);
+  }
+
+  .band__inner {
+    max-width: var(--w-content);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  /* Each tone sets the three locals every child reads, so a block never needs
+     to know which band it is sitting in. */
+  .band--white { --tone-bg: var(--tone-white-bg); --tone-fg: var(--tone-white-fg); --tone-muted: var(--tone-white-muted); }
+  .band--cream { --tone-bg: var(--tone-cream-bg); --tone-fg: var(--tone-cream-fg); --tone-muted: var(--tone-cream-muted); }
+  .band--mint  { --tone-bg: var(--tone-mint-bg);  --tone-fg: var(--tone-mint-fg);  --tone-muted: var(--tone-mint-muted); }
+  .band--tan   { --tone-bg: var(--tone-tan-bg);   --tone-fg: var(--tone-tan-fg);   --tone-muted: var(--tone-tan-muted); }
+  .band--dark  { --tone-bg: var(--tone-dark-bg);  --tone-fg: var(--tone-dark-fg);  --tone-muted: var(--tone-dark-muted); }
+
+  /* Buttons invert with the band. On gold the button is dark green with
+     gold text, because a gold button on gold would disappear — the same reason
+     the "or call" link is dark green there and gold on the dark bands. */
+  .band--tan {
+    --c-btn-bg: var(--c-primary);
+    --c-btn-fg: var(--c-accent);
+    --c-btn-bg-hover: var(--c-primary-deep);
+    --c-action-link: var(--c-primary);
+  }
+  .band--dark { --c-action-link: var(--c-accent); }
+  .band--white, .band--cream, .band--mint { --c-action-link: var(--c-primary); }
+
+  /* Headings inherit the band's foreground rather than the global heading
+     colour, which is dark green and disappears on the dark band. */
+  .band :global(h1),
+  .band :global(h2),
+  .band :global(h3) { color: var(--tone-fg); }
+
+  /* Two touching white bands read as one section with a double gap between
+     them; collapse the seam. Only same-tone neighbours, so the gap that
+     separates a white band from a coloured one survives. */
+  .band--white + .band--white,
+  .band--mint + .band--mint,
+  .band--cream + .band--cream { padding-top: 0; }
+  /* With no top padding, a heading's top margin collapsed out through the band
+     and showed the page background as a 34px white strip between two mint
+     bands. flow-root keeps children's margins inside the band. */
+  .band__inner { display: flow-root; }
+</style>

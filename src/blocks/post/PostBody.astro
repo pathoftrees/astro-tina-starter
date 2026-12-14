@@ -1,0 +1,116 @@
+---
+/**
+ * A blog post: the dark hero with the post's main image, a scrim and the
+ * title, then the article: a mint band with the text in a 900px column, the
+ * call-to-action box straddling mint and white, the rest of the article on
+ * white, then the FAQ.
+ *
+ * The author card and related posts are rendered by the route, outside the
+ * editable island, because they come from other entries.
+ *
+ * Sizes are given at 1440px.
+ */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'
+import { tinaField } from '@tinacms/astro/tina-field'
+import ContentImage from '../../components/ContentImage.astro'
+import Band from '../../components/Band.astro'
+import Hero from '../hero/Hero.astro'
+import Faq from '../faq/Faq.astro'
+import Blocks from '../../components/blocks/Blocks.astro'
+import type { CustomComponentsMap } from '@tinacms/astro/types'
+
+interface Props { data: any; settings?: any; phone?: string }
+const { data, settings, phone } = Astro.props
+
+/* The box is a marker in the article; the article is cut at each one, and the
+   pieces alternate with the box itself. */
+const isBox = (n: any) => n?.type === 'mdxJsxFlowElement' && n?.name === 'OutstandingBox'
+const segments: any[][] = [[]]
+for (const node of data.body?.children ?? []) {
+  if (isBox(node)) segments.push([])
+  else segments[segments.length - 1].push(node)
+}
+const box = settings?.outstandingBox
+const boxBlock = box && {
+  __typename: 'PageBlocksRichText',
+  heading: box.heading,
+  body: box.body,
+  image: box.image,
+  imageAlt: box.imageAlt,
+  layout: 'boxed',
+  tone: 'dark',
+  showActions: true,
+}
+const components: CustomComponentsMap = {
+  img: ContentImage,
+  // A box nested somewhere unexpected (inside a list, say) renders nothing
+  // rather than the renderer's red placeholder.
+  OutstandingBox: (() => null) as any,
+}
+---
+<article class="post">
+  <Hero
+    fallback={data.title}
+    boldFallback
+    image={data.image}
+    settings={settings}
+    phone={phone}
+    fields={{ heading: tinaField(data, 'title'), image: tinaField(data, 'image') }}
+  />
+
+  {segments.map((nodes, i) => (
+    <>
+      {i > 0 && boxBlock && (
+        <div class="post__box">
+          <Blocks blocks={[boxBlock]} settings={settings} phone={phone} />
+        </div>
+      )}
+      {nodes.length > 0 && (
+        <Band tone={i === 0 ? 'mint' : 'white'} wave={i === 0}>
+          <div class="post__article prose" data-tina-field={tinaField(data, 'body')}>
+            <TinaMarkdown content={{ type: 'root', children: nodes }} components={components} />
+          </div>
+        </Band>
+      )}
+    </>
+  ))}
+
+  <Faq faqs={data.faqs} heading={data.faqHeading} fields={{ faqs: tinaField(data, 'faqs'), heading: tinaField(data, 'faqHeading') }} />
+</article>
+
+<style>
+  /*
+    Article: a 900px column; paragraphs 17px/30px in the muted grey with 25.5px
+    between; subheadings 36px/50px bold with 3px tracking, not capitals, in
+    the deeper gold, 3.03:1 on mint, which passes for text this size (the
+    lighter gold #d4af7e would be 1.97:1, failing even the large-text
+    minimum). Photos full column width. Links bold dark green.
+  */
+  .post__article { max-width: 56.25rem; margin-inline: auto; font-size: 1.0625rem; line-height: 1.76; color: var(--tone-muted); }
+  .post__article :global(p) { margin: 0 0 1.5rem; }
+  .post__article :global(h2),
+  .post__article :global(h3) {
+    margin: var(--s-12) 0 var(--s-4);
+    font-family: var(--font-heading);
+    font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2.25rem);
+    line-height: 1.39;
+    font-weight: var(--fw-heading-bold);
+    letter-spacing: 3px;
+    text-transform: none;
+    color: var(--c-accent-deep);
+  }
+  .post__article :global(h3) { font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem); letter-spacing: 1px; }
+  .post__article :global(> :first-child) { margin-top: 0; }
+  .post__article :global(img) { display: block; width: 100%; height: auto; margin: var(--s-8) 0 3.125rem; }
+  .post__article :global(ul),
+  .post__article :global(ol) { margin: 0 0 1.5rem; padding-left: 1.25em; }
+  .post__article :global(li) { margin-bottom: var(--s-2); }
+  .post__article :global(a) { color: var(--c-primary); font-weight: 700; }
+  .post__article :global(strong) { color: var(--c-text); }
+
+  /* The box straddles the end of the mint and the start of the white.
+     The Blocks band around it is white; this paints its top half mint. */
+  .post__box :global(section.band) {
+    background: linear-gradient(to bottom, var(--c-mint) 50%, var(--c-surface) 50%);
+  }
+</style>

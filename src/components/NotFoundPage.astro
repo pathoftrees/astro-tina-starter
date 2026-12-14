@@ -1,0 +1,38 @@
+---
+/**
+ * The "page not found" page's frame and words: header, the 404 heading and
+ * text, footer, all from Site Settings. Rendered by src/pages/404.astro, and
+ * by the editor's "notFound" island (src/lib/islands.ts), where it is the live
+ * preview of Site Settings: edit the menu, footer or 404 words and it updates;
+ * click one and its field opens.
+ */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'
+import SiteFrame from './SiteFrame.astro'
+import Band from './Band.astro'
+import RichHeading from './RichHeading.astro'
+import { editMark, hasText, richTextComponents } from '../blocks/core/render'
+
+interface Props { settings?: any; locations?: any[] }
+const { settings, locations = [] } = Astro.props
+---
+<SiteFrame settings={settings} locations={locations} pathname="/404">
+  <article class="page">
+    <Band tone="white">
+      <div class="nf">
+        <RichHeading as="h1" content={settings?.notFoundHeading} fallback="Page not found" tinaField={editMark(settings, 'notFoundHeading')} />
+        <div class="nf__body" data-tina-field={editMark(settings, 'notFoundBody')}>
+          {hasText(settings?.notFoundBody)
+            ? <TinaMarkdown content={settings.notFoundBody} components={richTextComponents} />
+            : <p>The page you were looking for is not here. <a href="/">Go to the home page</a>.</p>}
+        </div>
+      </div>
+    </Band>
+  </article>
+</SiteFrame>
+
+<style>
+  .nf { max-width: 40rem; margin-inline: auto; padding-block: var(--s-16); text-align: center; }
+  .nf :global(h1) { margin: 0 0 var(--s-6); }
+  .nf__body :global(p) { margin: 0 auto var(--s-4); color: var(--tone-muted); }
+  .nf__body :global(a) { color: var(--c-action-link, var(--c-accent-deep)); text-decoration: underline; }
+</style>

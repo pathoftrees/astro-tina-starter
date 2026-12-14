@@ -1,0 +1,43 @@
+---
+import Blocks from './blocks/Blocks.astro'
+import { partsBefore, partsAfter } from '../blocks/registry.render'
+import { h1Source } from '../blocks/core/h1'
+
+/** `posts`: newest first, passed by the route when the page shows them.
+    `listPage`: which page of the blog list this URL is. */
+interface Props { data: any; settings?: any; phone?: string; posts?: any[]; listPage?: number; locations?: any[] }
+const { data, settings, phone, posts = [], listPage = 1, locations = [] } = Astro.props
+
+/* One h1 per page (core/h1.ts). A Plain page with no h1 in its content gets a
+   visually hidden one from its title, and the build says so; never two. */
+const needsFallbackH1 = !!data?.plain && h1Source(data) === null
+if (needsFallbackH1) console.warn(`[h1] "${data?.title}" is a plain page with no heading: rendering a hidden h1 from its title`)
+
+/* A Plain page is its sections only: parts that say so (the hero, the
+   booking panel) are left off. */
+const shown = (parts: typeof partsBefore) => parts.filter((p) => !(data.plain && p.hiddenOnPlain))
+const partProps = { data, settings, phone, locations, posts, listPage }
+---
+<article class="page">
+  {needsFallbackH1 && <h1 class="page__h1">{data.title}</h1>}
+  {/* Page and site parts (src/blocks/registry.render.ts) and the sections,
+      all siblings: no wrapper, so Band's neighbour rules hold. Before the
+      sections, the hero; after, the blog list, the questions, the latest
+      posts and the booking panel, in the order their items declare. */}
+  {shown(partsBefore).map(({ Component }) => <Component {...partProps} />)}
+
+  <Blocks blocks={data.blocks} settings={settings} phone={phone} locations={locations} plain={!!data.plain} />
+
+  {shown(partsAfter).map(({ Component }) => <Component {...partProps} />)}
+</article>
+
+<style>
+  .page__h1 {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .prose :global(p) { margin: 0 0 var(--s-4); }
+  .prose :global(p:last-child) { margin-bottom: 0; }
+  .prose :global(a) { color: var(--c-action-link, var(--c-accent-deep)); text-decoration: underline; }
+
+</style>

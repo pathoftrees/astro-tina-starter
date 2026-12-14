@@ -1,0 +1,19 @@
+---
+/**
+ * The page frame: the site parts in the header slot, the main content, the
+ * site parts in the footer slot (src/blocks/registry.render.ts). Used by the
+ * layout on every page, and by the 404 page inside an editor island, where it
+ * makes header, footer and 404 words one live preview of Site Settings.
+ */
+import { headerParts, footerParts } from '../blocks/registry.render'
+
+interface Props { settings?: any; locations?: any[]; pathname?: string; plain?: boolean }
+const { settings, locations = [], pathname = '', plain = false } = Astro.props
+
+/* A Plain page leaves off the parts that say so. */
+const shown = (parts: typeof headerParts) => parts.filter((p) => !(plain && p.hiddenOnPlain))
+const layoutPartProps = { settings, locations, pathname }
+---
+{shown(headerParts).map(({ Component }) => <Component {...layoutPartProps} />)}
+<main id="main"><slot /></main>
+{shown(footerParts).map(({ Component }) => <Component {...layoutPartProps} />)}

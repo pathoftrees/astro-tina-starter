@@ -1,0 +1,13 @@
+# Belt-and-braces noindex for the demo.
+#
+# The <meta name="robots"> tag only covers HTML. This header covers every
+# response, including assets and the admin.
+#
+# Deliberately NOT using robots.txt Disallow: that blocks crawling, which
+# prevents crawlers from ever SEEING the noindex — a URL discovered elsewhere
+# could then still be indexed. Allow the crawl, refuse the index.
+/*
+  X-Robots-Tag: noindex, nofollow
+
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

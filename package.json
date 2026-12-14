@@ -1,0 +1,40 @@
+{
+  "name": "astro-tina-starter",
+  "type": "module",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "TINA_PUBLIC_IS_LOCAL=true tinacms dev --noTelemetry -c \"astro dev\"",
+    "build": "rm -rf public/admin && TINA_PUBLIC_IS_LOCAL=true VITE_CACHE_DIR=node_modules/.vite-build tinacms build --local --skip-cloud-checks --noTelemetry -c \"node scripts/whitelabel-admin.mjs && node scripts/probe-datalayer.mjs && astro build\" && node scripts/check-h1.mjs && node scripts/check-css.mjs",
+    "preview": "wrangler dev -c dist/server/wrangler.json --local --persist-to \"$PWD/.wrangler/state\" --env-file \"$PWD/.dev.vars\"",
+    "test": "npm run check:lockfile --silent >/dev/null && node scripts/block.mjs check && sh scripts/test-deploy-if-current.sh && node lib/tina-cloudflare/test/run-all.mjs",
+    "block": "node scripts/block.mjs",
+    "deploy": "wrangler deploy -c dist/server/wrangler.json",
+    "deploy:ci": "wrangler deploy -c dist/server/wrangler.json",
+    "index:ci": "tinacms build --skip-cloud-checks --noTelemetry",
+    "lockfile": "docker run --rm --platform linux/amd64 -v \"$PWD\":/app -w /app node:24-slim npm install --package-lock-only --no-audit --no-fund",
+    "check:lockfile": "docker run --rm --platform linux/amd64 -v \"$PWD\":/app -w /app node:24-slim npm ci --dry-run --no-audit --no-fund"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.3.2",
+    "@noble/hashes": "^2.4.0",
+    "@tinacms/astro": "^0.7.0",
+    "abstract-level": "^1.0.4",
+    "astro": "^7.3.3",
+    "jose": "^6.2.12",
+    "tinacms": "^3.13.0",
+    "tinacms-gitprovider-github": "^4.1.17"
+  },
+  "devDependencies": {
+    "@tinacms/cli": "^2.7.0",
+    "@tinacms/datalayer": "^2.0.30",
+    "linkedom": "^0.18.13",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "tape": "^5.10.2",
+    "wrangler": "^4.140.0"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^13.0.3"
+  }
+}

@@ -1,0 +1,71 @@
+---
+/**
+ * The booking button and the click-to-call beside it.
+ *
+ * A page can repeat this pair in the hero, the gold band, the dark band and
+ * the footer CTA. One component so the four cannot drift apart, and so the
+ * wording and the number stay edited once in Site Settings.
+ */
+interface Props {
+  bookingUrl?: string
+  label?: string
+  phone?: string
+  class?: string
+}
+const { bookingUrl, label, phone, class: className } = Astro.props
+const telHref = phone ? `tel:${phone.replace(/[^0-9+]/g, '')}` : null
+---
+{(bookingUrl || telHref) && (
+  <div class:list={['actions', className]}>
+    {bookingUrl && (
+      <a class="btn" href={bookingUrl}>{label ?? 'Book an appointment'}</a>
+    )}
+    {telHref && <a class="call" href={telHref}>Or call {phone}</a>}
+  </div>
+)}
+
+<style>
+  /* Wraps to a second line on a narrow phone rather than shrinking the button. */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-4) var(--s-6);
+    margin-top: var(--s-8);
+  }
+
+  /* Lato, uppercase, full pill. Weight 700, not 600: Lato comes at
+     300/400/700 only (src/styles/fonts.css), so 600 would be synthesised
+     and 700 is what actually renders. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap);
+    padding: var(--s-4) var(--s-6);
+    border-radius: 999px;
+    background: var(--c-btn-bg);
+    color: var(--c-btn-fg);
+    font-family: var(--font-body);
+    /* 16px on the button, 18px on the phone number beside it — the two are
+       deliberately different. */
+    font-size: 1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .btn:hover { background: var(--c-btn-bg-hover); }
+
+  .call {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-family: var(--font-body);
+    font-size: var(--t-lg);
+    font-weight: 700;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--c-action-link, var(--c-accent));
+  }
+  .call:hover { text-decoration: underline; }
+</style>

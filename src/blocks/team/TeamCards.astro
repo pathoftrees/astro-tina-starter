@@ -1,0 +1,147 @@
+---
+import { urlFor } from '../core/urls'
+/**
+ * Team member cards: round photo, name, qualifications, role, short text and
+ * a link to the person's profile when they have one.
+ *
+ * Shared by the Team block and the "other
+ * team" section at the foot of every profile. `centred` is the profile
+ * version: text centred, role in capitals, no qualifications.
+ */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'
+import ContentImage from '../../components/ContentImage.astro'
+import UploadImage from '../../components/UploadImage.astro'
+import RichHeading from '../../components/RichHeading.astro'
+import { art } from '../core/artwork'
+import type { CustomComponentsMap } from '@tinacms/astro/types'
+
+interface Props {
+  heading?: any
+  members: any[]
+  topLayer?: boolean
+  centred?: boolean
+  fields?: { heading?: string; members?: string }
+}
+const { heading, members, topLayer = false, centred = false, fields = {} } = Astro.props
+const richTextComponents: CustomComponentsMap = { img: ContentImage }
+const teamTopLayer = art('teamTopLayer')
+
+/** True when a rich-text value holds any words — an empty editor still sends a root node. */
+const hasText = (node: any): boolean =>
+  !!node && ((typeof node.text === 'string' && node.text.trim() !== '') ||
+    (Array.isArray(node.children) && node.children.some(hasText)))
+---
+      {topLayer && teamTopLayer && <img class="team__layer" src={teamTopLayer} alt="" aria-hidden="true" loading="lazy" />}
+      <div class:list={['team', topLayer && 'team--layered', centred && 'team--centred']}>
+        <RichHeading content={heading} tinaField={fields.heading} class="team__heading" />
+        <ul class="team__grid" data-tina-field={fields.members}>
+          {members.map((m: any) => (
+            <li class="person">
+              {m.photo && (
+                <div class="person__photo">
+                  <UploadImage src={m.photo} alt={m.name} sizes="220px" widths={[220, 440]} />
+                </div>
+              )}
+              <h3 class="person__name">{m.name}</h3>
+              {!centred && m.qualifications && <p class="person__meta">{m.qualifications}</p>}
+              {m.role && <p class="person__meta">{m.role}</p>}
+              {m.summary && (
+                <div class="person__summary prose">
+                  <TinaMarkdown content={m.summary} components={richTextComponents} />
+                </div>
+              )}
+              {/* A profile page exists exactly when the person has a bio, so the
+                  link follows the bio rather than the role: someone can have a
+                  card but no page. */}
+              {hasText(m.bio) && m._sys?.filename && (
+                <a class="person__more" href={urlFor('team', m)}>
+                  Read more<span class="visually-hidden"> about {m.name}</span>
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+<style>
+  /* ---- team cards ---------------------------------------------------------- */
+  /*
+    Heading 40px/56px centred. Two 600px columns; the round photo (a shaped
+    PNG, 220px) centred at the top of each, the words ranged left beneath it:
+    name 26px bold uppercase with 2px tracking, qualifications and role 18px
+    bold, summary 17px/27px, then READ MORE in gold capitals.
+  */
+  .team__layer {
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+  }
+  .team { position: relative; }
+  .team--layered { padding-top: calc(100vw * 189 / 1920); }
+  .team :global(.team__heading) { text-align: center; margin: 0 0 var(--s-12); }
+  /* Row spacing doubled: people without a summary have no text, and at
+     single spacing their cards ran together. */
+  .team__grid { display: grid; gap: calc(var(--s-12) * 2); margin: 0; padding: 0; list-style: none; }
+  @media (min-width: 768px) { .team__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--s-16) * 2) var(--s-16); } }
+  .person__photo { display: flex; justify-content: center; margin-bottom: var(--s-6); }
+  .person__photo :global(img) { display: block; width: clamp(200px, 15vw, 220px); height: auto; }
+  .person__name {
+    margin: 0 0 var(--s-2);
+    font-family: var(--font-heading);
+    font-size: 1.625rem;
+    line-height: 1;
+    font-weight: var(--fw-heading-bold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .person__meta {
+    margin: 0 0 var(--s-1);
+    font-family: var(--font-heading);
+    font-size: 1.125rem;
+    font-weight: var(--fw-heading-bold);
+    color: var(--c-primary);
+  }
+  .person__summary { margin-top: var(--s-4); font-size: 1.0625rem; line-height: 1.6; color: var(--c-text-muted); }
+  .person__more {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    margin-top: var(--s-2);
+    font-size: 1.0625rem;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--c-accent-deep);
+  }
+  .person__more::after { content: '›'; margin-left: 0.4em; }
+  .person__more:hover { color: var(--c-primary); }
+  .visually-hidden {
+    position: absolute;
+    width: 1px; height: 1px;
+    margin: -1px; padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* On dark green: names, qualifications, role and the link in gold, the
+     summary #d3d3d2. */
+  :global(.band--dark) .person__name,
+  :global(.band--dark) .person__meta,
+  :global(.band--dark) .person__more { color: var(--c-accent); }
+  :global(.band--dark) .person__summary { color: var(--c-text-on-dark-soft); }
+  :global(.band--dark) .person__more:hover { color: var(--c-surface); }
+  /* Through .team: Band's own heading colour rule is one element more specific. */
+  :global(.band--dark) .team :global(.team__heading) { color: var(--c-accent); }
+
+  /* The profile pages' version: centred, role 20px bold capitals, the
+     cards on cream. */
+  .team--centred .person { text-align: center; }
+  .team--centred .person__meta { font-size: 1.25rem; letter-spacing: 2px; text-transform: uppercase; }
+  .prose :global(p) { margin: 0 0 var(--s-3); }
+  .prose :global(p:last-child) { margin-bottom: 0; }
+  .prose :global(a) { color: var(--c-action-link, var(--c-accent-deep)); text-decoration: underline; }
+  .prose :global(a:hover) { text-decoration: none; }
+</style>

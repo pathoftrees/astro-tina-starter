@@ -1,0 +1,88 @@
+---
+import TinaIsland from '@tinacms/astro/TinaIsland.astro'
+import Base from '../layouts/Base.astro'
+import PageBody from '../components/PageBody.astro'
+import { slugFor } from '../blocks/core/urls'
+import { siteDataNeeded } from '../blocks/registry.schema'
+import { partsAfter } from '../blocks/registry.render'
+import { itemPaths, modulePaths } from '../blocks/registry.paths'
+import { modulePages } from '../blocks/registry.pages'
+import { getPage, getAllPages, getSettings, getLocations, getAllPosts } from '../lib/data'
+import { islands } from '../lib/islands'
+
+/**
+ * One route for every page, including home — and every page the installed
+ * modules add (team profiles, blog posts) and the blog list's later pages.
+ *
+ * Creating a page in the CMS produces a real URL: nothing has to be added to
+ * a list of routes. Pages are core; every other path comes from the item that
+ * owns it (src/blocks/<item>/paths.ts), and a URL claimed twice
+ * fails the build rather than silently hiding one of them.
+ */
+export async function getStaticPaths() {
+  const pages = await getAllPages()
+  // Every post, newest first, for pages that show the latest posts or the
+  // blog list: loaded once here rather than once per page.
+  const posts = siteDataNeeded.includes('posts') ? await getAllPosts() : []
+  const pagePaths = pages.map((page: any) => ({
+    // `home` is the site root; everything else is its filename.
+    params: { slug: slugFor('page', page) || undefined },
+    props: { kind: 'page', relativePath: page._sys.relativePath },
+  }))
+  const fromItems = (await Promise.all(itemPaths.map((p) => p.paths?.({ pages }) ?? []))).flat()
+  // One URL, one thing: checked on the generated URLs, so prefixes
+  // from site.config.json are covered, and so are the post list's /page/N/.
+  const all = [...pagePaths, ...fromItems]
+  const seen = new Map<string, string>()
+  for (const path of all) {
+    const url = `/${path.params.slug ?? ''}`
+    const what = `${path.props.kind} ${path.props.relativePath}`
+    if (seen.has(url)) throw new Error(`${url} is claimed by both ${seen.get(url)} and ${what}`)
+    seen.set(url, what)
+  }
+  return all.map((path) => (path.props.kind === 'page' ? { ...path, props: { ...path.props, posts } } : path))
+}
+
+const { kind, relativePath, listPage = 1, posts = [] } = Astro.props
+
+const [settings, locations] = await Promise.all([getSettings(), getLocations()])
+const businessName = settings?.businessName ?? ''
+const phone = locations[0]?.phone
+
+let title: string
+let description: string | undefined
+let pageData: any
+let moduleProps: Record<string, any> = {}
+const route = kind === 'page' ? undefined : modulePaths[kind]
+
+if (route) {
+  const loaded = await route.load!(relativePath, { settings, businessName })
+  title = loaded.title
+  description = loaded.description
+  moduleProps = loaded.props
+} else {
+  const page = await getPage(relativePath)
+  pageData = page.data.page
+  title = pageData.seo?.metaTitle ?? `${pageData.title} | ${businessName}`
+  description = pageData.seo?.metaDescription ?? undefined
+  // Later list pages get their own title, so no two URLs share one.
+  if (listPage > 1) title = `${title.replace(/ \| /, ` – Page ${listPage} | `)}`
+}
+
+/* After a module's page, the site parts that end every page (the booking
+   panel). A page renders them itself, inside PageBody. */
+const siteParts = partsAfter.filter((p) => p.kind === 'sitePart')
+const Page = route ? modulePages[kind] : undefined
+---
+<Base title={title} description={description} name={pageData?.title} settings={settings} locations={locations} plain={kind === 'page' && !!pageData?.plain}>
+  {Page ? (
+    <>
+      <Page {...moduleProps} relativePath={relativePath} settings={settings} phone={phone} />
+      {siteParts.map(({ Component }) => <Component data={{}} settings={settings} phone={phone} locations={locations} />)}
+    </>
+  ) : (
+    <TinaIsland name="page" wrapper={islands.page.wrapper} params={{ relativePath }} primary>
+      <PageBody data={pageData} settings={settings} phone={phone} posts={posts} listPage={listPage} locations={locations} />
+    </TinaIsland>
+  )}
+</Base>

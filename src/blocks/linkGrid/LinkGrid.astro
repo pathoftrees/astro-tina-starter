@@ -1,0 +1,65 @@
+---
+/** A grid of linked cards: title and a short description each. */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'
+import { tinaField } from '@tinacms/astro/tina-field'
+import Band from '../../components/Band.astro'
+import RichHeading from '../../components/RichHeading.astro'
+import { richTextComponents, type SectionProps } from '../core/render'
+
+type Props = SectionProps
+const { block, tone } = Astro.props
+---
+<Band tone={tone} wave={block.wave}>
+  <RichHeading content={block.heading} tinaField={tinaField(block, 'heading')} />
+  <ul class="grid" data-tina-field={tinaField(block, 'items')}>
+    {(block.items ?? []).map((item: any) => item && (
+      <li class="card">
+        <a class="card__link" href={item.href ?? '#'}>
+          <h3 class="card__title" data-tina-field={tinaField(item, 'title')}>{item.title}</h3>
+          {item.blurb && (
+            <div class="card__blurb prose" data-tina-field={tinaField(item, 'blurb')}><TinaMarkdown content={item.blurb} components={richTextComponents} /></div>
+          )}
+        </a>
+      </li>
+    ))}
+  </ul>
+</Band>
+
+<style>
+  /* ---- link grid ----------------------------------------------------------- */
+  .grid {
+    display: grid;
+    gap: var(--s-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 600px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 900px) {
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  .card { background: var(--c-bg-alt); border-radius: var(--radius-lg); }
+  .card__link {
+    display: block;
+    /* The whole card is the tap target, not just the title. */
+    min-height: var(--tap);
+    padding: var(--s-6);
+    text-decoration: none;
+    color: inherit;
+  }
+  .card__link:hover .card__title { color: var(--c-accent-deep); }
+  .card__title { margin: 0 0 var(--s-2); font-size: var(--t-lg); }
+  .card__blurb { font-size: var(--t-sm); color: var(--c-text-muted); }
+
+  /* Body copy is rich text everywhere now, so it arrives wrapped in <p>.
+     Links inherit the band's accent rather than the global link colour, which
+     is invisible on the dark bands. */
+  .prose :global(p) { margin: 0 0 var(--s-3); }
+  .prose :global(p:last-child) { margin-bottom: 0; }
+  .prose :global(a) { color: var(--c-action-link, var(--c-accent-deep)); text-decoration: underline; }
+  .prose :global(a:hover) { text-decoration: none; }
+</style>

@@ -1,0 +1,39 @@
+---
+/**
+ * The site's "page not found" page, in the site's own layout, fonts and
+ * colours, not Astro's stock page. Prerendered to 404.html; the Cloudflare adapter serves it,
+ * with status 404, for any path nothing else answers.
+ *
+ * Its words are the owner's, in Site Settings ("Page not found"; a neutral
+ * placeholder until filled in). In the editor this page is Site Settings'
+ * preview: the whole frame (header, 404 words, footer) is one island, so a
+ * change to any of them shows as it is typed.
+ */
+import TinaIsland from '@tinacms/astro/TinaIsland.astro'
+import { requestWithMetadata } from '@tinacms/astro'
+import Base from '../layouts/Base.astro'
+import NotFoundPage from '../components/NotFoundPage.astro'
+import { getLocations } from '../lib/data'
+import { tinaClient } from '../lib/tina-client'
+import { islands } from '../lib/islands'
+// The same stylesheet as every other page. Vite gives CSS used by only one
+// route a file of its own, so if this page imported less than the catch-all
+// route does, every page would load a second stylesheet (scripts/check-css.mjs
+// fails the build if that happens). These imports carry only that CSS.
+import '../components/PageBody.astro'
+import '../blocks/registry.pages'
+
+// With the editor's metadata, so the prerendered page carries edit markers.
+const [res, locations] = await Promise.all([
+  requestWithMetadata(tinaClient().queries.settings({ relativePath: 'index.json' })).catch(() => null),
+  getLocations(),
+])
+const settings = (res as any)?.data?.settings ?? null
+const businessName = settings?.businessName ?? ''
+const title = businessName ? `Page not found | ${businessName}` : 'Page not found'
+---
+<Base title={title} settings={settings} locations={locations} bare>
+  <TinaIsland name="notFound" wrapper={islands.notFound.wrapper} primary>
+    <NotFoundPage settings={settings} locations={locations} />
+  </TinaIsland>
+</Base>

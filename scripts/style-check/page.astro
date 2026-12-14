@@ -1,0 +1,135 @@
+---
+/**
+ * /__style-check (dev only): record the computed styles of every element on
+ * every page, at 1440px and 375px, and compare two recordings. Proves a
+ * refactor changed nothing a visitor sees. How to use it: docs/UPGRADING.md,
+ * "Proving nothing visible changed".
+ */
+export const prerender = false
+---
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><title>Style check</title><meta name="robots" content="noindex, nofollow" />
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 2rem; max-width: 60rem; }
+  input, textarea { font: inherit; } textarea { width: 100%; height: 6rem; }
+  pre { background: #f4f4f4; padding: 1rem; overflow: auto; max-height: 60vh; }
+</style></head>
+<body>
+<h1>Style check</h1>
+<p>Records every element's computed colour, border, size, spacing and type on each page, then compares two recordings. Same code before and after a change must give <strong>0 differences</strong>.</p>
+<p><label>Tag <input id="tag" value="before" /></label>
+<label>Compare with <input id="other" value="after" /></label></p>
+<p><label>Pages (one per line; empty = every page in /sitemap.xml)<br /><textarea id="pages"></textarea></label></p>
+<p><button id="rec">Record</button> <button id="cmp">Compare tag with "compare with"</button></p>
+<pre id="out">Ready.</pre>
+<script is:inline>
+const WIDTHS = [1440, 375]
+const PROPS = ['color', 'background-color', 'background-image', 'border-top-color', 'border-right-color',
+  'border-bottom-color', 'border-left-color', 'border-top-width', 'border-bottom-width', 'box-shadow', 'outline-color',
+  'fill', 'stroke', 'text-decoration-color', 'display', 'width', 'height',
+  'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+  'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'text-transform', 'text-align']
+const SKIP = new Set(['SCRIPT', 'STYLE', 'LINK', 'META', 'TEMPLATE', 'NOSCRIPT'])
+const out = (s) => { document.getElementById('out').textContent = s; window.__status = s }
+const norm = (v) => v
+  .replace(/color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)/g, (m, r, g, b, a) =>
+    `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a === undefined ? 1 : +(+a).toFixed(3)})`)
+  .replace(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/g, (m, r, g, b, a) =>
+    `rgba(${r},${g},${b},${a === undefined ? 1 : +(+a).toFixed(3)})`)
+  .replace(/(-?\d+\.\d+)px/g, (m, n) => (+n).toFixed(2) + 'px')
+  // Under dev an image URL holds the checkout's absolute path
+  // (/@fs/<path>/src/...), so two checkouts of the same code would differ.
+  .replace(/\/@fs\/[^"')]*?\/src\//g, '/@fs/…/src/')
+const pathOf = (el) => {
+  const parts = []
+  while (el && el.tagName !== 'BODY') {
+    let i = 1, s = el
+    while ((s = s.previousElementSibling)) if (s.tagName === el.tagName) i++
+    parts.unshift(el.tagName.toLowerCase() + ':' + i)
+    el = el.parentElement
+  }
+  return parts.join('>')
+}
+async function pagesToCheck(list) {
+  if (list && list.length) return list
+  const typed = document.getElementById('pages').value.split('\n').map((s) => s.trim()).filter(Boolean)
+  if (typed.length) return typed
+  const xml = await (await fetch('/sitemap.xml')).text()
+  // The path after the host; the host may be a placeholder like https://<your-site>.…
+  const pages = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1].replace(/^https?:\/\/[^/]*/, '') || '/')
+  if (!pages.length) throw new Error('No pages found in /sitemap.xml')
+  return pages
+}
+async function snapshot(page, width) {
+  const f = document.createElement('iframe')
+  f.style.cssText = `position:absolute;left:-99999px;top:0;width:${width}px;height:900px;border:0`
+  document.body.appendChild(f)
+  await new Promise((res) => { f.onload = res; f.src = page })
+  const d = f.contentDocument, win = f.contentWindow
+  await d.fonts.ready
+  // Eager images only: lazy ones never load in an off-screen frame, and their
+  // size comes from width/height. Capped at 5 s so a broken image cannot hang it.
+  const eager = [...d.images].filter((img) => img.loading !== 'lazy' && !img.complete)
+  await Promise.race([
+    Promise.all(eager.map((img) => new Promise((r) => { img.onload = img.onerror = r }))),
+    new Promise((r) => setTimeout(r, 5000)),
+  ])
+  await new Promise((r) => setTimeout(r, 300))
+  const rows = {}
+  for (const el of d.querySelectorAll('body *')) {
+    if (SKIP.has(el.tagName) || el.closest('astro-dev-toolbar, vite-error-overlay')) continue
+    const key = pathOf(el)
+    for (const pseudo of [null, '::before', '::after']) {
+      const cs = win.getComputedStyle(el, pseudo)
+      if (pseudo && (cs.content === 'none' || cs.content === 'normal')) continue
+      rows[key + (pseudo || '')] = PROPS.map((k) => norm(cs.getPropertyValue(k))).join('|')
+    }
+  }
+  f.remove()
+  return rows
+}
+const keyFor = (page, width) => `${page.replace(/\//g, '_') || '_'}@${width}`
+window.__record = async (tag, list) => {
+  const pages = await pagesToCheck(list)
+  let n = 0
+  for (const page of pages) for (const w of WIDTHS) {
+    out(`Recording ${tag}: ${++n} of ${pages.length * WIDTHS.length} (${page} at ${w}px)`)
+    const rows = await snapshot(page, w)
+    await fetch(`/__style-check/api?tag=${encodeURIComponent(tag)}&key=${encodeURIComponent(keyFor(page, w))}`, { method: 'POST', body: JSON.stringify(rows) })
+  }
+  out(`Recorded "${tag}": ${pages.length} pages x ${WIDTHS.length} widths.`)
+  return { tag, pages: pages.length }
+}
+window.__compare = async (a, b) => {
+  const keys = await (await fetch(`/__style-check/api?tag=${encodeURIComponent(a)}`)).json()
+  // Comparing nothing is not a pass.
+  if (!keys.length) { const t = `ERROR: nothing recorded under "${a}"`; out(t); return { total: -1, pageWidths: 0, report: [t] } }
+  const report = []; let total = 0
+  for (const key of keys) {
+    const A = await (await fetch(`/__style-check/api?tag=${encodeURIComponent(a)}&key=${encodeURIComponent(key)}`)).json()
+    const r = await fetch(`/__style-check/api?tag=${encodeURIComponent(b)}&key=${encodeURIComponent(key)}`)
+    if (!r.ok) { report.push(`${key}: missing in "${b}"`); total++; continue }
+    const B = await r.json(), diffs = []
+    for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) {
+      if (A[k] === B[k]) continue
+      // An element in only one recording and hidden there (display: none) is not
+      // something a visitor sees: dev tooling injects such elements on some loads.
+      // A real hide/show still shows, as a display change on an element in both.
+      const only = A[k] === undefined ? B[k] : B[k] === undefined ? A[k] : null
+      if (only !== null && only.split('|')[PROPS.indexOf('display')] === 'none') continue
+      const pa = (A[k] ?? '').split('|'), pb = (B[k] ?? '').split('|')
+      const which = A[k] === undefined || B[k] === undefined ? ['(element only in one)'] :
+        PROPS.filter((p, i) => pa[i] !== pb[i]).map((p) => `${p}: ${pa[PROPS.indexOf(p)]} -> ${pb[PROPS.indexOf(p)]}`)
+      diffs.push(`  ${k}\n    ${which.slice(0, 4).join('\n    ')}`)
+    }
+    if (diffs.length) { total += diffs.length; report.push(`${key}: ${diffs.length} differences\n${diffs.slice(0, 5).join('\n')}`) }
+  }
+  const text = `${a} vs ${b}: ${keys.length} page-widths, ${total} differences${total ? '\n\n' + report.join('\n\n') : ''}`
+  out(text)
+  return { total, pageWidths: keys.length, report: report.slice(0, 10) }
+}
+document.getElementById('rec').onclick = () => window.__record(document.getElementById('tag').value)
+document.getElementById('cmp').onclick = () => window.__compare(document.getElementById('tag').value, document.getElementById('other').value)
+</script>
+</body></html>

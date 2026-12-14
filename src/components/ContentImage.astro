@@ -1,0 +1,70 @@
+---
+/**
+ * Renders images inside rich-text content, optimised at build time.
+ *
+ * Registered as the `img` override on <TinaMarkdown>, whose contract is
+ * `<Override url alt caption />` (see @tinacms/astro ImageNode.astro).
+ *
+ * WHY THIS EXISTS
+ * Tina's default renderer emits a bare `<img src="...">`. With uploads living
+ * under `public/`, that shipped the original file untouched — verified: the
+ * built output was byte-identical to the source, 214 KB of unoptimised PNG,
+ * with no srcset. Astro copies `public/` verbatim BY DESIGN and never processes
+ * it, so keeping images in the repo is not on its own enough to get them
+ * optimised; they have to live under `src/`.
+ *
+ * So uploads now land in `src/assets/uploads`, and this component maps the
+ * stored path back to the real asset so Astro's build-time Sharp pipeline can
+ * do its job.
+ *
+ * The markdown still stores a clean `/uploads/foo.png`. That indirection is
+ * deliberate: content stays portable and readable, and does not encode where
+ * the build happens to keep its source files.
+ *
+ * `<Image>` (not `<Picture>`) is the right default here: resolution switching
+ * via srcset is where the bytes are saved on mobile, and WebP is universally
+ * supported, so format negotiation buys little for double the variants and
+ * markup. `<Picture>` earns its place for art direction — a different crop per
+ * breakpoint — which is a per-case decision, not a default.
+ */
+import { Image } from 'astro:assets'
+import { sanitizeImageSrc } from '@tinacms/astro/sanitize'
+import { resolveUpload } from '../lib/uploads'
+
+interface Props {
+  url: string
+  alt?: string
+  caption?: string
+}
+
+const { url, alt, caption } = Astro.props
+
+// SVGs resolve to undefined deliberately — there is nothing for a raster
+// pipeline to do, and they fall through to the plain <img> path below.
+const asset = resolveUpload(url)
+
+/**
+ * Content images sit in a single reading column. Below 768px they span the
+ * viewport; above it they are capped. Revisit when the real layout lands —
+ * a wrong `sizes` makes the browser download the wrong variant, which is the
+ * one way srcset can actively hurt.
+ */
+const SIZES = '(min-width: 768px) 720px, 100vw'
+---
+
+{
+  asset ? (
+    caption ? (
+      <figure>
+        <Image src={asset} alt={alt ?? ''} sizes={SIZES} />
+        <figcaption>{caption}</figcaption>
+      </figure>
+    ) : (
+      <Image src={asset} alt={alt ?? ''} sizes={SIZES} />
+    )
+  ) : (
+    /* Unresolved: an external URL, an SVG, or a file not yet pulled from git.
+       Serve it plainly rather than failing the page. */
+    <img src={sanitizeImageSrc(url)} alt={alt ?? ''} loading="lazy" decoding="async" />
+  )
+}

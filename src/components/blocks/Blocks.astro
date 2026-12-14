@@ -1,0 +1,44 @@
+---
+/**
+ * The core section renderer: the page's sections, each by its library item's
+ * component (src/blocks/registry.render.ts).
+ *
+ * Each section is its own full-bleed <Band>, rendered here as a direct sibling
+ * of the others with no wrapper, because Band's neighbour rules (`+`) need
+ * that, and because the colour progression down the page is part of the
+ * design, not decoration.
+ */
+import { librarySections } from '../../blocks/registry.render'
+
+/** `plain`: the page has no header or top banner. A section that declares an
+    h1Field (Profile) renders it as the page's h1 when first; others keep h2. */
+interface Props { blocks?: any[]; settings?: any; phone?: string; locations?: any[]; plain?: boolean }
+// `?? []` not a default parameter: Tina returns null for an empty list, and
+// a default only applies to undefined.
+const blocks = Astro.props.blocks ?? []
+const { settings, phone, locations, plain = false } = Astro.props
+
+/**
+ * Tina names each block union member `<Collection>Blocks<Template capitalised>`
+ * — the `benefitList` template becomes `PageBlocksBenefitList`. See the
+ * generated `tina/__generated__/frags.gql`.
+ *
+ * This used to test `__typename.endsWith('benefitList')`, which never matched
+ * anything because of that capital B, so every block on every page rendered as
+ * nothing at all. Strip the collection prefix and compare the template name, so
+ * the same block also works if a future collection reuses it.
+ */
+const templateOf = (typename: string) =>
+  typename.replace(/^[A-Za-z]+?Blocks/, '').toLowerCase()
+---
+{blocks.map((block: any, index: number) => {
+  if (!block) return null
+  const Section = librarySections[templateOf(block.__typename ?? '')]
+  if (!Section) return null
+  return <Section block={block} tone={block.tone ?? 'white'} index={index} plain={plain} settings={settings} phone={phone} locations={locations} />
+})}
+
+<script>
+  // Every installed item's script, on every page (see registry.client.ts).
+  import '../../blocks/registry.client'
+</script>

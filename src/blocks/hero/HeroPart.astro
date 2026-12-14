@@ -1,0 +1,30 @@
+---
+/**
+ * The Hero as a page part: maps the page's hero fields to Hero's props. Hero
+ * itself is also used by the Posts and Team modules for their own pages, so
+ * those items depend on this one.
+ */
+import { tinaField } from '@tinacms/astro/tina-field'
+import Hero from './Hero.astro'
+
+interface Props { data: any; settings?: any; phone?: string }
+const { data, settings, phone } = Astro.props
+---
+<Hero
+  heading={data.heading}
+  fallback={data.title}
+  intro={data.intro}
+  image={data.heroImage}
+  imageAnchor={data.heroImageAnchor}
+  badge={data.heroBadge}
+  badgeAlt={data.heroBadgeAlt}
+  hideActions={data.heroHideActions}
+  settings={settings}
+  phone={phone}
+  fields={{
+    heading: tinaField(data, 'heading'),
+    intro: tinaField(data, 'intro'),
+    image: tinaField(data, 'heroImage'),
+    badge: tinaField(data, 'heroBadge'),
+  }}
+/>

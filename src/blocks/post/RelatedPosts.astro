@@ -1,0 +1,70 @@
+---
+import { urlFor } from '../core/urls'
+/**
+ * "Related Blogs": two posts under an article.
+ *
+ * Posts in the same category show the same two — the newest others in that
+ * category. Heading "Related **Blogs**" 35px light capitals; two cards across
+ * 1180px, each the post's image, its title in 30px gold and a bold "Read
+ * More". Cards use the post's own main image at the size shown. Titles use
+ * the deeper gold (3.16:1 on white, passes for text this size; the lighter
+ * gold would be 2.05:1).
+ */
+import UploadImage from '../../components/UploadImage.astro'
+import Band from '../../components/Band.astro'
+
+interface Props { posts: any[] }
+const { posts } = Astro.props
+---
+{posts.length > 0 && (
+  <Band tone="white">
+    <section class="related" aria-labelledby="related-heading">
+      <h2 class="related__heading" id="related-heading">Related <strong>Blogs</strong></h2>
+      <ul class="related__list">
+        {posts.map((p: any) => (
+          <li class="related__card">
+            <a class="related__link" href={urlFor('post', p)}>
+              {(p.cardImage || p.image) && (
+                <div class="related__image">
+                  <UploadImage src={p.cardImage || p.image} alt="" sizes="(min-width: 800px) 575px, 100vw" widths={[575, 1150]} />
+                </div>
+              )}
+              <h3 class="related__title">{p.title}</h3>
+              <span class="related__more" aria-hidden="true">Read More</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </Band>
+)}
+
+<style>
+  .related__heading {
+    margin: 0 0 var(--s-8);
+    font-family: var(--font-heading);
+    font-size: clamp(1.625rem, 1.2rem + 1.2vw, 2.1875rem);
+    line-height: 1;
+    font-weight: var(--fw-heading-light);
+    text-transform: uppercase;
+    color: var(--c-primary);
+  }
+  .related__heading strong { font-weight: var(--fw-heading-bold); }
+  .related__list { display: grid; gap: var(--s-8); margin: 0; padding: 0; list-style: none; }
+  @media (min-width: 800px) { .related__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.875rem; } }
+  .related__link { display: block; text-decoration: none; }
+  .related__image { aspect-ratio: 3 / 2; overflow: hidden; }
+  .related__image :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .related__title {
+    margin: var(--s-6) 0 var(--s-3);
+    font-family: var(--font-body);
+    font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.875rem);
+    line-height: 1.2;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--c-accent-deep);
+  }
+  .related__more { font-size: 1.125rem; font-weight: 700; color: var(--c-primary); }
+  .related__link:hover .related__title { text-decoration: underline; }
+</style>

@@ -1,0 +1,19 @@
+---
+/** The blog list as a page part, on the page that turns it on. */
+import { tinaField } from '@tinacms/astro/tina-field'
+import PostList from './PostList.astro'
+import { urlFor } from '../core/urls'
+import type { PartProps } from '../core/render'
+
+type Props = PartProps
+const { data, posts = [], listPage = 1 } = Astro.props
+---
+{data.showPostList && (
+  <PostList
+    posts={posts}
+    heading={data.postListHeading}
+    field={tinaField(data, 'postListHeading')}
+    page={listPage}
+    base={urlFor('page', data)}
+  />
+)}

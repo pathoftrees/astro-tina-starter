@@ -1,0 +1,22 @@
+{
+  "//": "The library items installed in this site, in order (PER CLIENT). Change it with npm run block add|remove <name>; the order is the order of the editor's lists, Site Settings fields, collections and the sitemap.",
+  "items": [
+    "hero",
+    "richText",
+    "linkGrid",
+    "numberedSteps",
+    "teamGrid",
+    "locations",
+    "video",
+    "iconFeatures",
+    "gallery",
+    "faq",
+    "latestPosts",
+    "postList",
+    "header",
+    "footer",
+    "post",
+    "team",
+    "location"
+  ]
+}

@@ -1,0 +1,49 @@
+---
+/** A team member's profile page: the profile (the editor's "team" island),
+    then the rest of the team. Core's route adds the booking panel after. */
+import TinaIsland from '@tinacms/astro/TinaIsland.astro'
+import Band from '../../components/Band.astro'
+import { WRAPPER } from '../../lib/island-helpers'
+import TeamProfile from './TeamProfile.astro'
+import TeamCards from './TeamCards.astro'
+import { art } from '../core/artwork'
+
+interface Props { person: any; others: any[]; relativePath: string; settings?: any; phone?: string }
+const { person, others, relativePath, settings, phone } = Astro.props
+const profileTeamLayer = art('profileTeamLayer')
+
+/**
+ * The same on every profile. A rich-text value so RichHeading sets
+ * the bold run; Site Settings' "Heading above the team on each profile page"
+ * replaces it when filled in.
+ */
+const OTHERS_HEADING = {
+  type: 'root',
+  children: [{ type: 'p', children: [
+    { type: 'text', text: 'Meet ' },
+    { type: 'text', text: 'Our Team', bold: true },
+  ] }],
+}
+---
+<TinaIsland name="team" wrapper={WRAPPER} params={{ relativePath }} primary>
+  <TeamProfile data={person} settings={settings} phone={phone} />
+</TinaIsland>
+{others.length > 0 && (
+  <Band tone="cream" class="profile-team">
+    <!-- A cream curve rising out of the white section above
+         (the profileTeamLayer artwork slot, 1920 by 129). -->
+    {profileTeamLayer && <img class="profile-team__layer" src={profileTeamLayer} alt="" aria-hidden="true" loading="lazy" />}
+    <TeamCards heading={settings?.profileTeamHeading ?? OTHERS_HEADING} members={others} centred />
+  </Band>
+)}
+
+<style>
+  .profile-team__layer {
+    position: absolute;
+    bottom: calc(100% - 1px);
+    left: 0;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+  }
+</style>

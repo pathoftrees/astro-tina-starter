@@ -1,0 +1,601 @@
+---
+/**
+ * Site header: logo, main menu with dropdowns, and the booking button.
+ *
+ * The menu comes from Site Settings, not from an array in here — same reason as
+ * the footer. The two dropdown styles look different (a white two-level
+ * flyout and a cream panel of columns) but they are the same shape
+ * underneath, so one model renders both and the component picks the
+ * presentation from how many columns a menu has.
+ *
+ * WHY <details> RATHER THAN A SCRIPTED MENU
+ * <summary> is a real button to a browser and a screen reader: it is focusable,
+ * it toggles on Enter and Space, and the open state is exposed automatically.
+ * That means the menu works with no JavaScript at all — which is also how the
+ * FAQ and the Why Choose accordion work. The small script at the bottom is pure
+ * enhancement: hover-to-open on pointer devices, Escape to close, and closing
+ * one menu when another opens. Remove it and the menu still works, just by
+ * click.
+ */
+import UploadImage from '../../components/UploadImage.astro'
+import { editMark } from '../core/render'
+
+interface Props {
+  bookingUrl?: string
+  businessName?: string
+  settings?: any
+  /** Current path, so the menu can mark where the visitor is. */
+  pathname?: string
+}
+const { bookingUrl, businessName = '', settings = {}, pathname = '' } = Astro.props
+
+const items = settings.navItems ?? []
+const bookLabel = settings.bookingCta?.buttonLabel ?? 'Book an appointment'
+const isCurrent = (href?: string) => !!href && href !== '/' && pathname.startsWith(href)
+---
+<header class="hdr">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="hdr__bar">
+    <a class="hdr__brand" href="/" aria-label={`${businessName} home`} data-tina-field={editMark(settings, 'headerLogo')}>
+      {settings.headerLogo
+        ? <UploadImage src={settings.headerLogo} alt={businessName} sizes="285px" widths={[285, 570]} eager />
+        : <span class="hdr__wordmark">{businessName}</span>}
+    </a>
+
+    <nav class="hdr__nav" aria-label="Main">
+      <ul class="hdr__list">
+        {items.map((item: any) => item?.label && (
+          <li class="hdr__item">
+            {item.groups?.length > 0 ? (
+              <details class="menu" data-menu>
+                <summary class="menu__summary">
+                  <span data-tina-field={editMark(item, 'label')}>{item.label}</span>
+                  <svg class="menu__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
+                  </svg>
+                </summary>
+                <div class:list={['menu__panel', item.groups.length > 3 && 'menu__panel--flyout']}>
+                  <ul class="menu__groups">
+                    {item.groups.map((g: any) => g?.heading && (
+                      <li class="menu__group">
+                        <p class="menu__group-head" data-tina-field={editMark(g, 'heading')}>
+                          {g.href ? <a href={g.href}>{g.heading}</a> : g.heading}
+                        </p>
+                        {g.links?.length > 0 && (
+                          <ul class="menu__links">
+                            {g.links.map((l: any) => l?.label && (
+                              <li>
+                                <a href={l.href ?? '#'} aria-current={isCurrent(l.href) ? 'page' : undefined} data-tina-field={editMark(l, 'label')}>
+                                  {l.label}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </details>
+            ) : (
+              <a class="hdr__link" href={item.href ?? '#'} aria-current={isCurrent(item.href) ? 'page' : undefined} data-tina-field={editMark(item, 'label')}>
+                {item.label}
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="hdr__actions">
+      {bookingUrl && <a class="hdr__book" href={bookingUrl} data-tina-field={editMark(settings.bookingCta, 'buttonLabel') ?? editMark(settings, 'bookingCta')}>{bookLabel}</a>}
+    </div>
+
+    {/*
+      Phone and tablet menu (below 1100px): a hamburger
+      opening a full-screen cream panel, Home first, every section expandable.
+      Built from the same Site Settings menu as the desktop one, so a link is
+      edited once.
+
+      <details> again: the hamburger is its summary, and when open the same
+      summary becomes the close button over the panel, so it opens and closes
+      with no JavaScript. The expanders inside are buttons; without the script
+      every section simply shows open.
+    */}
+    <details class="mnav" data-mnav>
+      <summary class="mnav__toggle">
+        <span class="visually-hidden">Menu</span>
+        <svg class="mnav__burger" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        <svg class="mnav__close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      </summary>
+      <nav class="mnav__panel" aria-label="Main">
+        <ul class="mnav__list">
+          <li><div class="mnav__row"><a class="mnav__link" href="/" aria-current={pathname === '/' ? 'page' : undefined}>Home</a></div></li>
+          {items.map((item: any, i: number) => item?.label && (
+            <li>
+              <div class="mnav__row">
+                {item.href
+                  ? <a class="mnav__link" href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined} data-tina-field={editMark(item, 'label')}>{item.label}</a>
+                  : <span class="mnav__link" data-tina-field={editMark(item, 'label')}>{item.label}</span>}
+                {item.groups?.length > 0 && (
+                  <button class="mnav__expand" type="button" aria-expanded="true" aria-controls={`mnav-${i}`}>
+                    <span class="visually-hidden">Show {item.label} pages</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                )}
+              </div>
+              {item.groups?.length > 0 && (
+                <ul class="mnav__sub" id={`mnav-${i}`}>
+                  {item.groups.map((g: any, j: number) => g?.heading && (
+                    <li>
+                      <div class="mnav__row">
+                        {g.href
+                          ? <a class="mnav__link" href={g.href} aria-current={isCurrent(g.href) ? 'page' : undefined} data-tina-field={editMark(g, 'heading')}>{g.heading}</a>
+                          : <span class="mnav__link" data-tina-field={editMark(g, 'heading')}>{g.heading}</span>}
+                        {g.links?.length > 0 && (
+                          <button class="mnav__expand" type="button" aria-expanded="true" aria-controls={`mnav-${i}-${j}`}>
+                            <span class="visually-hidden">Show {g.heading} pages</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                          </button>
+                        )}
+                      </div>
+                      {g.links?.length > 0 && (
+                        <ul class="mnav__sub" id={`mnav-${i}-${j}`}>
+                          {g.links.map((l: any) => l?.label && (
+                            <li><div class="mnav__row"><a class="mnav__link" href={l.href ?? '#'} aria-current={isCurrent(l.href) ? 'page' : undefined} data-tina-field={editMark(l, 'label')}>{l.label}</a></div></li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+        {bookingUrl && <a class="mnav__book" href={bookingUrl}>{bookLabel}</a>}
+      </nav>
+    </details>
+  </div>
+</header>
+
+<style>
+  .skip {
+    position: absolute;
+    left: -9999px;
+    background: var(--c-primary);
+    color: var(--c-surface);
+    padding: var(--s-3) var(--s-4);
+    z-index: 20;
+  }
+  .skip:focus { left: var(--s-4); top: var(--s-4); }
+
+  .hdr { background: var(--c-primary); color: var(--c-surface); position: relative; z-index: 10; }
+  .hdr__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    max-width: var(--w-content);
+    margin-inline: auto;
+    /* 100px tall at desktop. */
+    padding: var(--s-6) var(--gutter);
+  }
+
+  .hdr__brand { display: flex; align-items: center; margin-right: auto; text-decoration: none; }
+  .hdr__brand :global(img) { display: block; width: clamp(180px, 22vw, 285px); height: auto; }
+  .hdr__wordmark { font-family: var(--font-heading); font-weight: 600; font-size: var(--t-lg); color: var(--c-surface); }
+
+  /* Below 1100px this nav is hidden and the phone menu (.mnav, below) takes
+     over: a sideways scroller of these links does not work on a phone. */
+  .hdr__nav { min-width: 0; }
+  .hdr__list {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /*
+    The sideways scroller is for narrow screens ONLY, and it must not exist at
+    desktop. `overflow-x: auto` computes overflow-y to auto as well, and above
+    1100px the dropdown's containing block is the menu item — inside this list —
+    so the scroller clipped the panel out of existence. It still measured 800 by
+    822 in the layout; it just was not painted. Below 1100px the panel anchors
+    to .hdr instead, which is an ancestor of this list, so it escapes the clip.
+  */
+  @media (max-width: 1099.98px) {
+    .hdr__list { overflow-x: auto; scrollbar-width: none; }
+    .hdr__list::-webkit-scrollbar { display: none; }
+  }
+
+  .hdr__link, .menu__summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    min-height: var(--tap);
+    padding-inline: var(--s-3);
+    font-family: var(--font-body);
+    font-size: var(--t-sm);
+    color: var(--c-surface);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    list-style: none;
+  }
+  .menu__summary::-webkit-details-marker { display: none; }
+  .hdr__link:hover, .menu__summary:hover,
+  .menu[open] > .menu__summary { color: var(--c-accent); }
+  .hdr__link[aria-current='page'] { color: var(--c-accent); }
+  .menu__chev { width: 14px; height: 14px; transition: transform 0.15s ease; }
+  .menu[open] .menu__chev { transform: rotate(180deg); }
+
+  /* ---- dropdown panel ----------------------------------------------------- */
+  /*
+    On a phone the panel drops full width below the whole bar, so it is
+    positioned against .hdr rather than the menu item — otherwise it is trapped
+    inside the horizontally scrolling row of top-level links and opens as a
+    193px column you have to scroll sideways to read.
+  */
+  .menu { position: static; }
+  .menu__panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--c-cream);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: var(--s-8);
+    z-index: 15;
+  }
+  @media (min-width: 1100px) {
+    .menu { position: relative; }
+    .menu__panel {
+      top: calc(100% + var(--s-3));
+      left: 50%;
+      width: auto;
+      transform: translateX(-50%);
+      /* Sized to its longest link, so nothing wraps. */
+      width: max-content;
+      min-width: 22rem;
+      max-width: 92vw;
+      z-index: 15;
+      max-height: calc(100vh - 8rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .menu__panel:not(.menu__panel--flyout) .menu__groups { grid-template-columns: repeat(2, max-content); }
+    .menu__panel:not(.menu__panel--flyout) .menu__links a { white-space: nowrap; }
+  }
+
+  .menu__groups {
+    display: grid;
+    gap: var(--s-6) var(--s-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 600px) {
+    .menu__groups { grid-template-columns: repeat(2, minmax(9rem, 1fr)); }
+  }
+
+  .menu__group-head {
+    margin: 0 0 var(--s-3);
+    font-family: var(--font-heading);
+    font-size: var(--t-nav);
+    font-weight: var(--fw-heading-bold);
+    letter-spacing: var(--heading-tracking);
+    text-transform: uppercase;
+    color: var(--c-primary);
+  }
+  .menu__group-head a { color: inherit; text-decoration: none; }
+  .menu__group-head a:hover { color: var(--c-accent-deep); }
+
+  .menu__links { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-1); }
+  .menu__links a {
+    display: block;
+    padding-block: var(--s-2);
+    font-size: var(--t-nav);
+    color: var(--c-text);
+    text-decoration: none;
+  }
+
+  /* ---- two-layer flyout --------------------------------------------------- */
+  /*
+    Below 1100px every group and its links stay stacked in the full-width panel,
+    because a hover flyout is meaningless on a touch screen.
+
+    Above it, this is a true cascade: a narrow white column
+    (200px, 12px caps, 10px/20px rows) hangs straight down from the link with no
+    gap, and a category's links open in a second column beside the hovered row,
+    top-aligned with it. The pointer travels straight down, then straight across.
+
+    :hover on the <li> keeps working while the pointer is in the second column,
+    because that column is a DESCENDANT of the row even though it is painted
+    beside it.
+
+    The panel must NOT scroll here. overflow-y: auto would clip the second
+    column, which sits outside the panel's box — it would still measure, and
+    never paint.
+  */
+  @media (min-width: 1100px) {
+    .menu__panel--flyout {
+      top: 100%;
+      left: 0;
+      transform: none;
+      width: 12.5rem;
+      min-width: 0;
+      max-width: none;
+      max-height: none;
+      overflow: visible;
+      padding: 0;
+      background: var(--c-surface);
+      border-radius: 0;
+    }
+    .menu__panel--flyout .menu__groups { display: block; }
+    .menu__panel--flyout .menu__group { position: relative; }
+    .menu__panel--flyout .menu__group-head {
+      margin: 0;
+      padding: 10px 20px;
+      font-family: var(--font-body);
+      font-weight: 400;
+      letter-spacing: 0.01em;
+    }
+    /* The whole row is the link, not just the words. */
+    .menu__panel--flyout .menu__group-head a { display: block; margin: -10px -20px; padding: 10px 20px; }
+    /* A chevron, so the first layer reads as leading somewhere. */
+    .menu__panel--flyout .menu__group-head::after {
+      content: '';
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      width: 0.4em;
+      height: 0.4em;
+      margin-top: -0.2em;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(-45deg);
+      opacity: 0.6;
+      pointer-events: none;
+    }
+    .menu__panel--flyout .menu__group:hover .menu__group-head,
+    .menu__panel--flyout .menu__group:focus-within .menu__group-head { color: var(--c-accent-deep); }
+
+    .menu__panel--flyout .menu__links {
+      position: absolute;
+      top: 0;
+      left: 100%;
+      display: block;
+      width: max-content;
+      min-width: 12.5rem;
+      max-width: 20rem;
+      background: var(--c-surface);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      visibility: hidden;
+    }
+    .menu__panel--flyout .menu__links a { padding: 10px 20px; }
+    .menu__panel--flyout .menu__group:hover .menu__links,
+    .menu__panel--flyout .menu__group:focus-within .menu__links {
+      opacity: 1;
+      visibility: visible;
+    }
+  }
+  .menu__links a:hover { color: var(--c-accent-deep); }
+  .menu__links a[aria-current='page'] { color: var(--c-accent-deep); font-weight: 700; }
+
+  /* ---- actions ------------------------------------------------------------ */
+  .hdr__actions { display: flex; align-items: center; gap: var(--s-3); }
+  
+  
+  
+
+  .hdr__book {
+    display: none;
+    align-items: center;
+    min-height: var(--tap);
+    padding-inline: var(--s-6);
+    border-radius: 999px;
+    background: var(--c-accent);
+    color: var(--c-primary);
+    font-family: var(--font-body);
+    font-size: var(--t-sm);
+    font-weight: 700;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .hdr__book:hover { background: var(--c-accent-deep); }
+  @media (min-width: 900px) { .hdr__book { display: inline-flex; } }
+
+  /* ---- phone and tablet menu (below 1100px) ----------------------------- */
+  /*
+    A hamburger at the right of the bar; the panel is cream #f5ede1, full
+    screen; rows Lato 16px/24px dark green, 10px/20px padding, each level indented 20px more; a chevron at the
+    right of any row with children; close is a 30px white circle with a gold
+    cross. It switches at 1100px, where the desktop dropdowns need the room.
+  */
+  .mnav { display: none; }
+  @media (max-width: 1099.98px) {
+    .hdr__nav, .hdr__actions { display: none; }
+    .mnav { display: block; }
+  }
+  .mnav__toggle {
+    display: grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    margin-right: -10px;
+    color: var(--c-surface);
+    cursor: pointer;
+    list-style: none;
+  }
+  .mnav__toggle::-webkit-details-marker { display: none; }
+  .mnav__toggle svg { width: 28px; height: 28px; }
+  .mnav__close { display: none; }
+  .mnav[open] .mnav__toggle {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    right: 12px;
+    z-index: 31;
+    width: var(--tap);
+    height: var(--tap);
+    margin: 0;
+  }
+  .mnav[open] .mnav__toggle::before {
+    content: '';
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--c-surface);
+  }
+  .mnav[open] .mnav__burger { display: none; }
+  .mnav[open] .mnav__close { display: block; position: relative; width: 18px; height: 18px; color: var(--c-accent); }
+
+  .mnav__panel {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: calc(env(safe-area-inset-top, 0px) + 60px) 0 calc(env(safe-area-inset-bottom, 0px) + var(--s-12));
+    background: var(--c-cream);
+  }
+  :global(html:has(.mnav[open])) { overflow: hidden; }
+
+  .mnav__list, .mnav__sub { margin: 0; padding: 0; list-style: none; }
+  .mnav__sub .mnav__link { padding-left: 40px; }
+  .mnav__sub .mnav__sub .mnav__link { padding-left: 60px; }
+  .mnav__sub[hidden] { display: none; }
+  .mnav__row { display: flex; align-items: center; }
+  .mnav__link {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-height: var(--tap);
+    padding: 10px 20px;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--c-primary);
+    text-decoration: none;
+  }
+  a.mnav__link:hover, .mnav__link[aria-current='page'] { color: var(--c-accent-deep); }
+  .mnav__expand {
+    display: grid;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    margin-right: 8px;
+    border: 0;
+    background: none;
+    color: var(--c-primary);
+    cursor: pointer;
+  }
+  .mnav__expand svg { width: 22px; height: 22px; transition: transform 0.15s ease; }
+  .mnav__expand[aria-expanded='true'] svg { transform: rotate(180deg); }
+  .mnav__book {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    margin: var(--s-8) 20px 0;
+    padding-inline: var(--s-6);
+    border-radius: 999px;
+    background: var(--c-accent);
+    color: var(--c-primary);
+    font-family: var(--font-body);
+    font-size: var(--t-sm);
+    font-weight: 700;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px; height: 1px;
+    margin: -1px; padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu__chev, .mnav__expand svg { transition: none; }
+  }
+</style>
+
+<script>
+  /**
+   * Enhancement only. The menu is <details>, so without any of this it still
+   * opens on click and works from the keyboard — this adds hover-to-open on
+   * pointer devices, Escape to close, and closes one menu when another opens.
+   */
+  const menus = Array.from(document.querySelectorAll<HTMLDetailsElement>('[data-menu]'))
+  const closeOthers = (keep?: HTMLDetailsElement) =>
+    menus.forEach((m) => { if (m !== keep) m.open = false })
+
+  menus.forEach((menu) => {
+    menu.addEventListener('toggle', () => { if (menu.open) closeOthers(menu) })
+
+    // Hover only where there is a real pointer; a touch "hover" would open a
+    // menu on the tap that was meant to follow the link.
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      let timer: number
+      menu.addEventListener('pointerenter', () => {
+        clearTimeout(timer)
+        menu.open = true
+        closeOthers(menu)
+      })
+      menu.addEventListener('pointerleave', () => {
+        timer = window.setTimeout(() => { menu.open = false }, 180)
+      })
+    }
+  })
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const open = menus.find((m) => m.open)
+      if (open) {
+        open.open = false
+        open.querySelector('summary')?.focus()
+      }
+    }
+  })
+
+  document.addEventListener('click', (e) => {
+    if (!(e.target as Element)?.closest('[data-menu]')) closeOthers()
+  })
+
+  /**
+   * Phone menu. The panel opens and closes without this (it is a <details>);
+   * this collapses the sections so they expand on tap, and closes
+   * the panel on Escape or when a link is followed to a #fragment.
+   */
+  const mnav = document.querySelector<HTMLDetailsElement>('[data-mnav]')
+  if (mnav) {
+    mnav.querySelectorAll<HTMLButtonElement>('.mnav__expand').forEach((btn) => {
+      const sub = document.getElementById(btn.getAttribute('aria-controls') ?? '')
+      if (!sub) return
+      // Start collapsed, except the section holding the current page.
+      const open = !!sub.querySelector('[aria-current="page"]')
+      btn.setAttribute('aria-expanded', String(open))
+      sub.hidden = !open
+      btn.addEventListener('click', () => {
+        const next = btn.getAttribute('aria-expanded') !== 'true'
+        btn.setAttribute('aria-expanded', String(next))
+        sub.hidden = !next
+      })
+    })
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mnav.open) {
+        mnav.open = false
+        mnav.querySelector('summary')?.focus()
+      }
+    })
+  }
+</script>

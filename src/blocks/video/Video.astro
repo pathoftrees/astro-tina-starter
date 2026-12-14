@@ -1,0 +1,130 @@
+---
+/** Video: click-to-play. The still frame is ours; the player is only
+ * created when someone presses play (./client.ts). */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'
+import { tinaField } from '@tinacms/astro/tina-field'
+import Band from '../../components/Band.astro'
+import RichHeading from '../../components/RichHeading.astro'
+import UploadImage from '../../components/UploadImage.astro'
+import { resolveUpload } from '../../lib/uploads'
+import { hasText, richTextComponents, type SectionProps } from '../core/render'
+
+type Props = SectionProps
+const { block, tone } = Astro.props
+
+/**
+ * The 11-character video id from any YouTube link an owner is likely to paste:
+ * watch?v=, youtu.be/, /shorts/, /embed/. Anything else is not rendered as a
+ * video at all, rather than guessed at.
+ */
+const youtubeId = (url?: string | null): string | null => {
+  if (!url) return null
+  const m = url.trim().match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/)
+  return m ? m[1] : null
+}
+
+const id = youtubeId(block.videoUrl)
+const poster = resolveUpload(block.poster)
+const ratio = poster ? `${poster.width} / ${poster.height}` : '16 / 9'
+---
+<Band tone={tone} wave={block.wave} softEdges={block.softEdges}>
+  <div class="vid">
+    <div class="vid__words">
+      <RichHeading content={block.heading} tinaField={tinaField(block, 'heading')} />
+      {hasText(block.body) && (
+        <div class="prose" data-tina-field={tinaField(block, 'body')}>
+          <TinaMarkdown content={block.body} components={richTextComponents} />
+        </div>
+      )}
+    </div>
+    {id && (
+      <div class="vid__frame" style={`aspect-ratio: ${ratio}`} data-tina-field={tinaField(block, 'videoUrl')}>
+        <a
+          class="vid__play"
+          href={`https://www.youtube.com/watch?v=${id}`}
+          data-video-id={id}
+          data-video-title={block.videoTitle ?? ''}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {block.poster && <UploadImage src={block.poster} alt="" sizes="(min-width: 900px) 570px, 100vw" />}
+          <span class="vid__button" aria-hidden="true"></span>
+          <span class="visually-hidden">Play video{block.videoTitle ? `: ${block.videoTitle}` : ''}</span>
+        </a>
+      </div>
+    )}
+  </div>
+</Band>
+
+<style>
+  /* Body copy is rich text everywhere now, so it arrives wrapped in <p>.
+     Links inherit the band's accent rather than the global link colour, which
+     is invisible on the dark bands. */
+  .prose :global(p) { margin: 0 0 var(--s-3); }
+  .prose :global(p:last-child) { margin-bottom: 0; }
+  .prose :global(a) { color: var(--c-action-link, var(--c-accent-deep)); text-decoration: underline; }
+  .prose :global(a:hover) { text-decoration: none; }
+
+  /* ---- video --------------------------------------------------------------- */
+  /*
+    At 1440: two 590px columns, the video on the left at 570px, the heading on the
+    right, right-aligned and vertically centred, 40px/56px. At 375 the heading
+    comes first, centred at 30px/34px, then the video full width.
+  */
+  .vid { display: grid; gap: var(--s-8); align-items: center; }
+  .vid__words { text-align: center; }
+  .vid__words :global(h2) { margin: 0; text-align: inherit; }
+  @media (max-width: 899.98px) {
+    .vid__words :global(h2) { font-size: 1.875rem; line-height: 1.13; }
+  }
+  /* The columns sit in a 1200px container, wider than the site's 1088px, so
+     the section breaks out to that width: the video at 570px, flush to the
+     left, the heading flush to the right. */
+  @media (min-width: 900px) {
+    .vid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1.25rem;
+      margin-inline: calc((100% - min(75rem, 100vw - 2 * var(--gutter))) / 2);
+    }
+    .vid__frame { order: -1; max-width: 570px; margin-left: 10px; }
+    .vid__words { text-align: right; }
+    .vid__words :global(h2) { font-size: 2.5rem; line-height: 1.4; }
+  }
+  .vid__frame { position: relative; width: 100%; overflow: hidden; background: var(--c-primary); }
+  .vid__play { position: absolute; inset: 0; display: block; }
+  .vid__play :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* A play button drawn in CSS: a dark disc with a gold triangle. */
+  .vid__button {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 72px;
+    height: 72px;
+    margin: -36px 0 0 -36px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--c-overlay) 80%, transparent);
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .vid__button::after {
+    content: '';
+    position: absolute;
+    left: 29px;
+    top: 22px;
+    border-style: solid;
+    border-width: 14px 0 14px 22px;
+    border-color: transparent transparent transparent var(--c-accent);
+  }
+  .vid__play:hover .vid__button,
+  .vid__play:focus-visible .vid__button { transform: scale(1.08); background: var(--c-primary); }
+  .vid__frame :global(.vid__iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  @media (prefers-reduced-motion: reduce) { .vid__button { transition: none; } }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px; height: 1px;
+    margin: -1px; padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

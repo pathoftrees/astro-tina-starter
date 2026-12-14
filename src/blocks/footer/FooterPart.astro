@@ -1,0 +1,9 @@
+---
+/** The footer as a site part: maps Site Settings and Locations to SiteFooter's props. */
+import SiteFooter from './SiteFooter.astro'
+import type { LayoutPartProps } from '../core/render'
+
+type Props = LayoutPartProps
+const { settings, locations = [] } = Astro.props
+---
+<SiteFooter locations={locations} businessName={settings?.businessName ?? ''} settings={settings} />

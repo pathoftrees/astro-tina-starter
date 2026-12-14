@@ -1,0 +1,53 @@
+---
+/**
+ * A heading whose emphasis is authored, not derived.
+ *
+ * A section heading can pair a light face with a bold run —
+ * "ADVANTAGES OF **OUR SERVICE**", "**WHY CHOOSE** US" —
+ * and which part is bold moves around, so it cannot be computed from the words.
+ * The field is rich text with the toolbar cut to bold; this renders it.
+ *
+ * `p` is overridden with a slot-only component because @tinacms/astro's
+ * Container passes an override's children as a slot, and a <p> inside a
+ * heading is invalid markup that also breaks the line layout.
+ */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'
+import InlineFragment from './InlineFragment.astro'
+import type { CustomComponentsMap } from '@tinacms/astro/types'
+
+interface Props {
+  content: any
+  /** Plain-string fallback for content authored before the field was rich text. */
+  fallback?: string
+  as?: 'h1' | 'h2' | 'h3'
+  class?: string
+  tinaField?: string
+}
+const { content, fallback, as: Tag = 'h2', class: className, tinaField } = Astro.props
+const components: CustomComponentsMap = { p: InlineFragment }
+const isRichText = content && typeof content === 'object'
+/* An empty editor still sends a root node, which rendered an empty <h2> that
+   screen readers announce. Only render words. */
+const hasWords = (node: any): boolean =>
+  !!node && ((typeof node.text === 'string' && node.text.trim() !== '') ||
+    (Array.isArray(node.children) && node.children.some(hasWords)))
+const show = isRichText ? hasWords(content) : !!content
+---
+{(show || fallback) && (
+  <Tag class:list={['rh', className]} data-tina-field={tinaField}>
+    {show && isRichText
+      ? <TinaMarkdown content={content} components={components} />
+      : (show ? content : fallback)}
+  </Tag>
+)}
+
+<style>
+  /* Light by default; the emboldened run carries the contrast. Uppercase,
+     with the tracking set in tokens.css. */
+  .rh {
+    font-weight: var(--fw-heading-light);
+    letter-spacing: var(--heading-tracking);
+    text-transform: uppercase;
+  }
+  .rh :global(strong) { font-weight: var(--fw-heading-bold); }
+</style>

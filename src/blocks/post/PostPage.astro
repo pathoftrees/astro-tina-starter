@@ -1,0 +1,34 @@
+---
+/** A blog post's page: the post (the editor's "post" island), its author and
+    two related posts. Core's route adds the booking panel after. */
+import TinaIsland from '@tinacms/astro/TinaIsland.astro'
+import { WRAPPER } from '../../lib/island-helpers'
+import PostBody from './PostBody.astro'
+import PostAuthor from './PostAuthor.astro'
+import RelatedPosts from './RelatedPosts.astro'
+import { absoluteUrl, jsonLd } from '../core/render'
+import siteConfig from '../../../site.config.json'
+
+interface Props { post: any; related: any[]; relativePath: string; settings?: any; phone?: string }
+const { post, related, relativePath, settings, phone } = Astro.props
+
+/* The article for search engines (BlogPosting). The author is the team entry
+   the post names, the one the author card shows, so the two cannot differ. */
+const url = absoluteUrl(siteConfig.siteUrl, Astro.url.pathname)
+const article = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.title,
+  ...(post.excerpt ? { description: post.excerpt } : {}),
+  ...(post.date ? { datePublished: post.date } : {}),
+  ...(post.author?.name ? { author: { '@type': 'Person', name: post.author.name } } : {}),
+  ...(settings?.businessName ? { publisher: { '@type': 'Organization', name: settings.businessName } } : {}),
+  ...(url ? { url, mainEntityOfPage: url } : {}),
+}
+---
+<script type="application/ld+json" set:html={jsonLd(article)} />
+<TinaIsland name="post" wrapper={WRAPPER} params={{ relativePath }} primary>
+  <PostBody data={post} settings={settings} phone={phone} />
+</TinaIsland>
+<PostAuthor author={post.author} />
+<RelatedPosts posts={related} />

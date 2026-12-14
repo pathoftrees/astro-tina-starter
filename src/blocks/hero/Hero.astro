@@ -1,0 +1,200 @@
+---
+/**
+ * The dark hero at the top of every page and every team profile: a full-bleed
+ * photo under a gradient scrim, the h1 (rich text, so part of it can be set in
+ * the bold face), an optional subtitle, the intro and the booking actions.
+ *
+ * Its own component because profiles use it too. The markup and styles moved
+ * here unchanged from PageBody.
+ */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'
+import ContentImage from '../../components/ContentImage.astro'
+import UploadImage from '../../components/UploadImage.astro'
+import InlineFragment from '../../components/InlineFragment.astro'
+import Band from '../../components/Band.astro'
+import BookingActions from '../../components/BookingActions.astro'
+import type { CustomComponentsMap } from '@tinacms/astro/types'
+import { art } from '../core/artwork'
+
+interface Props {
+  /** Rich-text heading. */
+  heading?: any
+  /** Plain text used when there is no rich heading, set wholly in the bold face when `boldFallback`. */
+  fallback?: string
+  boldFallback?: boolean
+  /** A small line under the h1 — a team member's role. */
+  subtitle?: string
+  intro?: any
+  image?: string | null
+  /** A small logo beside the booking button (e.g. an accreditation mark). */
+  badge?: string | null
+  badgeAlt?: string | null
+  /** No booking buttons (e.g. legal pages). */
+  hideActions?: boolean | null
+  /**
+   * Which edge of the photo stays put when the hero crops it on wide screens.
+   */
+  imageAnchor?: 'top' | 'centre' | 'bottom' | null
+  settings?: any
+  phone?: string
+  fields?: { heading?: string; intro?: string; image?: string; subtitle?: string; badge?: string }
+}
+const { heading, fallback, boldFallback = false, subtitle, intro, image, imageAnchor, badge, badgeAlt, hideActions, settings, phone, fields = {} } = Astro.props
+
+const answerComponents: CustomComponentsMap = { img: ContentImage }
+
+/**
+ * The heading is rich text so part of it can be set in the bold face, but it
+ * has to render INSIDE the <h1>. Overriding `p` with a slot-only component
+ * drops the paragraph wrapper that would otherwise be illegal there.
+ */
+const headingComponents: CustomComponentsMap = { p: InlineFragment }
+const hero = image
+/* The phone hero cuts the photo to this shape (artwork slot heroShape). */
+const heroShape = art('heroShape')
+---
+  <Band tone="dark" class={[hero ? 'hero hero--bleed' : 'hero', hero && `hero--anchor-${imageAnchor === 'centre' || imageAnchor === 'bottom' ? imageAnchor : 'top'}`].filter(Boolean).join(' ')}>
+    {hero && (
+      <div class="hero__bg" aria-hidden="true" style={heroShape ? `--hero-shape: url("${heroShape}")` : undefined}>
+        <UploadImage src={hero} alt="" sizes="(min-width: 768px) 100vw, calc(100vw - 36px)" widths={[700, 1000, 1400]} eager />
+      </div>
+    )}
+    <div class="hero__grid">
+      <div class="hero__body">
+        <h1 class="hero__title" data-tina-field={fields.heading}>
+          {heading
+            ? <TinaMarkdown content={heading} components={headingComponents} />
+            : boldFallback ? <strong>{fallback}</strong> : fallback}
+        </h1>
+        {subtitle && <p class="hero__subtitle" data-tina-field={fields.subtitle}>{subtitle}</p>}
+        {intro && (
+          <div class="hero__intro prose" data-tina-field={fields.intro}>
+            <TinaMarkdown content={intro} components={answerComponents} />
+          </div>
+        )}
+        {!hideActions && <div class:list={['hero__actions', badge && 'hero__actions--badge']}>
+          {badge && (
+            <div class="hero__badge" data-tina-field={fields.badge}>
+              <UploadImage src={badge} alt={badgeAlt ?? ''} sizes="120px" widths={[120, 233]} />
+            </div>
+          )}
+          <BookingActions
+            bookingUrl={settings?.bookingUrl}
+            label={settings?.bookingCta?.buttonLabel}
+            phone={badge ? undefined : phone}
+          />
+        </div>}
+      </div>
+      <span class="hero__edit" data-tina-field={fields.image} aria-hidden="true"></span>
+    </div>
+  </Band>
+
+<style>
+  /* ---- Hero -------------------------------------------------------------- */
+  /*
+    The hero is one full-bleed photograph with a gradient scrim over the left
+    of it, rather than a photo in a column. The scrim is what makes white text
+    legible over a light image, and it is a hard requirement rather than a
+    flourish: without it, text over a light part of a photo can fall to about 2:1.
+  */
+  .hero__bg { position: absolute; inset: 0; overflow: hidden; }
+  .hero__bg :global(img) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 70% center; }
+  .hero__bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--c-overlay) 0.88%, transparent 60.04%);
+  }
+  /*
+    Every photo hero is exactly the height of the screen (900px at 1440 by
+    900, 1200px at 1440 by 1200, 800px at 1440 by 800), with the words
+    centred: 80px top and 192px bottom padding sit them 56px above the middle.
+    The photo is anchored per page, which is what decides what gets cropped.
+  */
+  @media (min-width: 768px) {
+    :global(.hero.hero--bleed) { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100svh; }
+    /* A flex item with auto side margins shrinks to its content and centres;
+       keep the container its normal width so the words stay on the left. */
+    :global(.hero.hero--bleed > .band__inner) { width: 100%; }
+    :global(.hero--anchor-top) .hero__bg :global(img) { object-position: 70% 0%; }
+    :global(.hero--anchor-bottom) .hero__bg :global(img) { object-position: 70% 100%; }
+  }
+  /* On a phone there is no room to sit text beside the subject, so the scrim
+     runs bottom-to-top instead and the words sit over the darkened lower half. */
+  /*
+    Phone: no photo behind the words. The section is flat
+    (--c-primary-deep), and the same photo follows the buttons, full content
+    width at its own shape, cut by the heroShape artwork mask (e.g. a blob
+    with a thin outline). One image element serves both layouts, so a phone downloads
+    it once.
+  */
+  @media (max-width: 767.98px) {
+    :global(.hero.hero--bleed) { background: var(--c-primary-deep); }
+    :global(.hero.hero--bleed > .band__inner) { display: flex; flex-direction: column; }
+    .hero__bg { position: static; order: 1; margin-top: var(--s-8); overflow: visible; }
+    .hero__bg::after { content: none; }
+    .hero__bg :global(img) {
+      height: auto;
+      aspect-ratio: auto;
+      object-fit: fill;
+      -webkit-mask: var(--hero-shape) center / contain no-repeat;
+      mask: var(--hero-shape) center / contain no-repeat;
+    }
+  }
+
+  .hero__grid { position: relative; display: grid; gap: var(--s-8); }
+  @media (min-width: 768px) {
+    .hero__grid { max-width: 34rem; }
+  }
+  .hero__edit { display: block; width: 100%; height: 0; }
+
+  /*
+    Badge (e.g. an accreditation mark): the 233×245 provider mark shown at
+    120px, beside the booking button and vertically centred with it at 1440;
+    above the button at 375.
+  */
+  .hero__actions--badge { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-6); }
+  .hero__actions--badge { margin-top: var(--s-8); }
+  .hero__actions--badge :global(.actions) { margin-top: 0; }
+  @media (min-width: 768px) {
+    .hero__actions--badge { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--s-6) var(--s-8); }
+  }
+  /* Button only beside a badge: with the phone link too the row
+     (616px) outgrew the 544px words column and the link ran onto the photo,
+     past the scrim. */
+  .hero__badge :global(img) { display: block; width: 120px; height: auto; }
+
+  /* The h1: 44px, 2px tracking, uppercase, a light face with one emboldened
+     run — and an off-white (--c-text-on-dark-soft) rather than white, which
+     is not obvious by eye. */
+  .hero__title {
+    font-weight: var(--fw-heading-light);
+    letter-spacing: var(--heading-tracking);
+    text-transform: uppercase;
+    color: var(--c-text-on-dark-soft);
+  }
+  .hero__title :global(strong) { font-weight: var(--fw-heading-bold); color: var(--c-surface); }
+
+  .hero__intro { font-size: var(--t-lg); color: var(--tone-muted); margin-top: var(--s-6); }
+  .hero__media :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-lg);
+  }
+
+  /* The profile subtitle: 22px light capitals with 2px tracking. */
+  .hero__subtitle {
+    margin: var(--s-4) 0 0;
+    font-family: var(--font-heading);
+    font-size: 1.375rem;
+    line-height: 1;
+    font-weight: var(--fw-heading-light);
+    letter-spacing: var(--heading-tracking);
+    text-transform: uppercase;
+    color: var(--c-text-on-dark-soft);
+  }
+  .prose :global(p) { margin: 0 0 var(--s-4); }
+  .prose :global(p:last-child) { margin-bottom: 0; }
+  .prose :global(a) { color: var(--c-action-link, var(--c-accent-deep)); text-decoration: underline; }
+</style>

@@ -1,0 +1,115 @@
+---
+/** Contact details: three columns stepping down
+ * 120px, as the home page icon row — how to reach us, opening hours, where
+ * we are — built from the Locations collection, so a second location is a
+ * new entry, not a code change. */
+import { tinaField } from '@tinacms/astro/tina-field'
+import Band from '../../components/Band.astro'
+import RichHeading from '../../components/RichHeading.astro'
+import { hasText, type SectionProps } from '../core/render'
+import { art } from '../core/artwork'
+
+type Props = SectionProps
+const { block, tone } = Astro.props
+const locations = (Astro.props.locations ?? []).filter((l: any) => l?.name)
+const unique = (xs: any[]) => [...new Set(xs.filter(Boolean))]
+const phones = unique(locations.map((l: any) => l.phone))
+const emails = unique(locations.map((l: any) => l.email))
+const hoursKey = (l: any) => JSON.stringify((l.openingHours ?? []).map((h: any) => [h?.days, h?.hours]))
+const [iconContact, iconHours, iconLocation] = [art('iconContact'), art('iconHours'), art('iconLocation')]
+const sharedHours = locations.length > 0 && locations.every((l: any) => hoursKey(l) === hoursKey(locations[0]))
+---
+{(() => {
+  /* In the template, not the frontmatter: Astro's frontmatter cannot hold
+     markup. */
+  const hoursList = (l: any) => (
+    <ul class="cdet__hours">
+      {(l.openingHours ?? []).filter((h: any) => h?.days).map((h: any) => (
+        <li>{h.days}: {h.hours}</li>
+      ))}
+    </ul>
+  )
+  return (
+  <Band tone={tone} wave={block.wave} softEdges={block.softEdges}>
+    {hasText(block.heading) && <RichHeading content={block.heading} tinaField={tinaField(block, 'heading')} class="cdet__heading" />}
+    <ul class="cdet">
+      <li class="cdet__col">
+        {iconContact && <img class="cdet__icon" src={iconContact} width="70" height="70" alt="" aria-hidden="true" loading="lazy" />}
+        <h2 class="cdet__title">Contact Us</h2>
+        {phones.map((p: string) => <p><a href={`tel:${p.replace(/[^0-9+]/g, '')}`}>{p}</a></p>)}
+        {emails.map((e: string) => <p><a href={`mailto:${e}`}>{e}</a></p>)}
+      </li>
+      <li class="cdet__col">
+        {iconHours && <img class="cdet__icon" src={iconHours} width="70" height="70" alt="" aria-hidden="true" loading="lazy" />}
+        <h2 class="cdet__title">Opening Hours</h2>
+        {sharedHours
+          ? hoursList(locations[0])
+          : locations.map((l: any) => (<><p class="cdet__name">{l.name}</p>{hoursList(l)}</>))}
+      </li>
+      <li class="cdet__col">
+        {iconLocation && <img class="cdet__icon" src={iconLocation} width="70" height="70" alt="" aria-hidden="true" loading="lazy" />}
+        <h2 class="cdet__title">{locations.length > 1 ? 'Our Locations' : 'Our Location'}</h2>
+        {locations.map((l: any) => (
+          <div class="cdet__place">
+            {locations.length > 1 && <p class="cdet__name">{l.name}</p>}
+            <p>
+              <a href={l.mapUrl} target="_blank" rel="noopener noreferrer">
+                {l.streetAddress}, {l.suburb} {l.state} {l.postcode}
+              </a>
+            </p>
+            {l.bookingUrl && <p><a href={l.bookingUrl} data-tina-field={tinaField(l, 'bookingUrl')}>Book at {l.name}</a></p>}
+          </div>
+        ))}
+      </li>
+    </ul>
+  </Band>
+  )
+})()}
+
+<style>
+  h2 { margin-bottom: var(--s-6); }
+
+  /* ---- contact details ---------------------------------------------------- */
+  /*
+    At 1440: three 400px columns across 1200px, the 2nd 120px
+    lower and the 3rd 240px; a 70px icon centred; title 22px in the bold
+    heading face, capitals; details Lato 22px/30px weight 300, dark green,
+    centred. The details are paragraphs and a list under one heading per
+    column, not a heading per line.
+  */
+  :global(.cdet__heading) { text-align: center; margin-top: 0; }
+  .cdet { display: grid; gap: var(--s-12); margin: 0; padding: 0; list-style: none; text-align: center; }
+  @media (min-width: 900px) {
+    .cdet {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0 var(--s-6);
+      margin-inline: calc((100% - min(75rem, 100vw - 2 * var(--gutter))) / 2);
+    }
+    .cdet__col:nth-child(2) { margin-top: 120px; }
+    .cdet__col:nth-child(3) { margin-top: 240px; }
+  }
+  .cdet__icon { display: block; width: 70px; height: 70px; margin: 0 auto var(--s-8); }
+  .cdet__title {
+    margin: 0 0 var(--s-6);
+    font-family: var(--font-heading);
+    font-size: 1.375rem;
+    line-height: 1;
+    font-weight: var(--fw-heading-bold);
+    letter-spacing: 0;
+    text-transform: uppercase;
+  }
+  .cdet__col :global(p),
+  .cdet__hours {
+    max-width: none;
+    margin: 0;
+    font-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+    line-height: 1.36;
+    font-weight: 300;
+    color: var(--tone-fg);
+  }
+  .cdet__hours { padding: 0; list-style: none; }
+  .cdet__col a { color: inherit; text-decoration: none; }
+  .cdet__col a:hover { text-decoration: underline; }
+  .cdet__name { font-weight: 700 !important; }
+  .cdet__place + .cdet__place { margin-top: var(--s-4); }
+</style>

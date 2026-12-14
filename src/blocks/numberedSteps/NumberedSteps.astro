@@ -1,0 +1,247 @@
+---
+/** Numbered white cards. The number is the card's position, not content, so
+ * re-ordering never leaves "02" above "01". In a row under the heading (as on
+ * an About page) or staggered beside it. */
+import TinaMarkdown from '@tinacms/astro/TinaMarkdown.astro'
+import { tinaField } from '@tinacms/astro/tina-field'
+import Band from '../../components/Band.astro'
+import BookingActions from '../../components/BookingActions.astro'
+import RichHeading from '../../components/RichHeading.astro'
+import UploadImage from '../../components/UploadImage.astro'
+import { actionPropsFor, hasText, richTextComponents, type SectionProps } from '../core/render'
+import { art } from '../core/artwork'
+
+type Props = SectionProps
+const { block, tone, settings, phone } = Astro.props
+const actionProps = actionPropsFor(settings, phone)
+const arrangement = block.arrangement ?? 'row'
+const sectionShape = art('sectionShape')
+const [blobA, blobB] = [art('cardBlobA'), art('cardBlobB')]
+const blobs = [blobA && `--blob-a: url("${blobA}");`, blobB && `--blob-b: url("${blobB}");`].filter(Boolean).join(' ') || undefined
+---
+{(() => {
+  /* Markup shared by both arrangements. In the template, not the
+     frontmatter: Astro's frontmatter cannot hold markup. */
+  const intro = hasText(block.intro) && (
+    <div class="secthead__intro prose" data-tina-field={tinaField(block, 'intro')}>
+      <TinaMarkdown content={block.intro} components={richTextComponents} />
+    </div>
+  )
+  const cards = (
+    <ol
+      class:list={['ncards', `ncards--${arrangement}`, block.hideNumbers && 'ncards--plain']}
+      style={blobs}
+    >
+      {(block.steps ?? []).map((step: any) => step?.title && (
+        <li class="ncard">
+          {step.icon && (
+            <span class="ncard__icon" aria-hidden="true" data-tina-field={tinaField(step, 'icon')}>
+              <UploadImage src={step.icon} alt="" sizes="60px" widths={[60, 120]} />
+            </span>
+          )}
+          <h3 class="ncard__title" data-tina-field={tinaField(step, 'title')}>{step.title}</h3>
+          {hasText(step.description) && (
+            <div class="ncard__text prose" data-tina-field={tinaField(step, 'description')}>
+              <TinaMarkdown content={step.description} components={richTextComponents} />
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
+  )
+  /* Beside: a "How it works" section — heading, intro and a button in
+     the left half, the cards staggered in two columns on the right. */
+  if (arrangement === 'beside') return (
+  <Band tone={tone} wave={block.wave}>
+    <div class="nbeside">
+      <div class="nbeside__head">
+        <RichHeading content={block.heading} tinaField={tinaField(block, 'heading')} />
+        {intro}
+        {block.showActions && <BookingActions {...actionProps} phone={undefined} />}
+      </div>
+      {cards}
+    </div>
+  </Band>
+  )
+  return (
+  <Band tone={tone} wave={block.wave}>
+    <div class="secthead secthead--half">
+      <RichHeading content={block.heading} tinaField={tinaField(block, 'heading')} />
+      {intro}
+    </div>
+    {cards}
+    {block.showActions && <div class="ncards__actions"><BookingActions {...actionProps} /></div>}
+    {arrangement === 'row' && sectionShape && (
+      /* A tooth-curve shape, peeking over the wave into the next
+         section (the sectionShape artwork, 450px, bottom centre, at 12% opacity).
+         Decorative. */
+      <img class="ncards__shape" src={sectionShape} alt="" aria-hidden="true" loading="lazy" />
+    )}
+  </Band>
+  )
+})()}
+
+<style>
+  /* ---- section head: heading left, intro right ---------------------------- */
+  /* The head sits above a hairline rule that runs the full width. */
+  .secthead {
+    display: grid;
+    gap: var(--s-4);
+    margin-bottom: var(--s-12);
+    padding-bottom: var(--s-12);
+    border-bottom: 1px solid var(--c-border);
+  }
+  @media (min-width: 900px) {
+    .secthead { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s-12); align-items: start; }
+    /* :global because the h2 is rendered by RichHeading, a child component,
+       which a scoped selector cannot reach — its default top margin was
+       pushing the heading 34px below the intro's first line. */
+    .secthead :global(h2) { margin: 0; }
+  }
+  .secthead__intro { color: var(--tone-muted); }
+  /*
+    Half-and-half head row: two equal 600px halves, the intro sitting at the
+    BOTTOM of the heading column (flex-end), and a 2px #e3dbc8 rule 80px below
+    — a colour that still shows on cream, where the default hairline vanished.
+  */
+  @media (min-width: 900px) {
+    .secthead--half { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-8); align-items: end; }
+  }
+  .secthead--half { padding-bottom: clamp(2.5rem, 5.5vw, 5rem); margin-bottom: clamp(2.5rem, 5.5vw, 5rem); border-bottom: 2px solid var(--c-rule-warm); }
+
+  /* Body copy is rich text everywhere now, so it arrives wrapped in <p>.
+     Links inherit the band's accent rather than the global link colour, which
+     is invisible on the dark bands. */
+  .prose :global(p) { margin: 0 0 var(--s-3); }
+  .prose :global(p:last-child) { margin-bottom: 0; }
+  .prose :global(a) { color: var(--c-action-link, var(--c-accent-deep)); text-decoration: underline; }
+  .prose :global(a:hover) { text-decoration: none; }
+
+  /* ---- numbered cards, in a row ------------------------------------------- */
+  /*
+    At 1440: three columns 400px wide holding 330px white cards —
+    10px corners, 40px padding, a soft shadow (rgba(51,70,66,.05) 30px 10px
+    50px). The number is Lato 40px/40px weight 900 in gold with a full stop; the
+    title Lato 24px/28px bold with 2px tracking; the text 18px/27px. A 60px icon
+    sits 15px from the top and 6px from the right over a 130px blob, cream and
+    mint alternately, that runs off the card's corner.
+  */
+  .ncards {
+    display: grid;
+    gap: var(--s-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: ncard;
+  }
+  @media (min-width: 900px) {
+    .ncards--row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4.375rem; }
+  }
+  .ncard {
+    counter-increment: ncard;
+    position: relative;
+    overflow: hidden;
+    padding: 40px;
+    background: var(--c-surface) var(--blob-a) no-repeat right -27px top -2px / 130px auto;
+    border-radius: 10px;
+    box-shadow: color-mix(in srgb, var(--c-primary) 5%, transparent) 30px 10px 50px 0;
+  }
+  .ncard:nth-child(even) { background-image: var(--blob-b); }
+  .ncard::before {
+    content: counter(ncard, decimal-leading-zero) '.';
+    display: block;
+    margin-bottom: var(--s-6);
+    font-family: var(--font-body);
+    font-size: 2.5rem;
+    line-height: 1;
+    font-weight: 900;
+    color: var(--c-accent);
+  }
+  .ncard__icon { position: absolute; top: 15px; right: 6px; width: 60px; height: 60px; }
+  .ncard__icon :global(img) { display: block; width: 60px; height: 60px; }
+  .ncard__title {
+    margin: 0 0 var(--s-4);
+    font-family: var(--font-body);
+    font-size: 1.5rem;
+    line-height: 1.17;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: none;
+    color: var(--c-primary);
+  }
+  .ncard__text { font-size: 1.125rem; line-height: 1.5; color: var(--c-text-muted); }
+  .ncards__actions :global(.actions) { justify-content: center; margin-top: var(--s-12); }
+  .ncards__shape {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 450px;
+    max-width: 60vw;
+    height: auto;
+    transform: translateX(-50%);
+    opacity: 0.12;
+    pointer-events: none;
+  }
+
+  /* ---- numbered cards, beside the heading ------------- */
+  /*
+    At 1440px: the heading, intro and a
+    button vertically centred in the left 600px; cards 280px wide in two
+    columns 40px apart, the right column 80px higher; 40px padding, 10px
+    corners, the same shadow as the row cards; the number 30px weight 900
+    gold with no full stop, 20px from the top and 25px from the right;
+    titles in the light heading face, 24px/28px capitals; text 18px/27px.
+  */
+  .nbeside { display: grid; gap: var(--s-12); align-items: center; }
+  @media (min-width: 900px) {
+    .nbeside { grid-template-columns: minmax(0, 1fr) minmax(0, 600px); gap: var(--s-8); }
+  }
+  .nbeside__head :global(h2) { margin-top: 0; }
+  .nbeside__head .secthead__intro { margin-top: var(--s-6); }
+  .ncards--beside { padding-top: 80px; }
+  @media (min-width: 600px) {
+    .ncards--beside { grid-template-columns: repeat(2, minmax(0, 280px)); gap: 46px 40px; justify-content: end; }
+    .ncards--beside .ncard:nth-child(even) { transform: translateY(-80px); }
+  }
+  .ncards--beside .ncard::before {
+    content: counter(ncard, decimal-leading-zero);
+    position: absolute;
+    top: 20px;
+    right: 25px;
+    margin: 0;
+    font-size: 1.875rem;
+  }
+  .ncards--beside .ncard { background-position: right -30px top -12px; background-size: 110px auto; }
+  .ncards--beside .ncard__title {
+    margin-top: var(--s-12);
+    font-family: var(--font-heading);
+    font-weight: var(--fw-heading-light);
+    letter-spacing: var(--heading-tracking);
+    text-transform: uppercase;
+    line-height: 1.17;
+  }
+  .ncards--beside .ncard__text { line-height: 1.5; }
+
+  /*
+    Without numbers, at 1440: 280px cards,
+    the right column 80px LOWER; a 70px icon 20px from the top and 30px from
+    the right; titles Lato 24px/28px bold with 2px tracking, not capitals,
+    in a 200px measure clear of the icon; text 18px/27px.
+  */
+  .ncards--plain .ncard::before { content: none; }
+  .ncards--plain .ncard__icon { top: 20px; right: 30px; width: 70px; height: 70px; }
+  .ncards--plain .ncard__icon :global(img) { width: 70px; height: 70px; }
+  .ncards--plain .ncard__title { margin-top: 0; padding-right: 70px; }
+  .ncards--plain.ncards--beside { padding-top: 0; }
+  .ncards--plain.ncards--beside .ncard__title {
+    margin-top: 0;
+    font-family: var(--font-body);
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: none;
+  }
+  @media (min-width: 600px) {
+    .ncards--plain.ncards--beside { padding-bottom: 80px; }
+    .ncards--plain.ncards--beside .ncard:nth-child(even) { transform: translateY(80px); }
+  }
+</style>

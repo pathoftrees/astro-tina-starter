@@ -1,0 +1,222 @@
+/**
+ * Design tokens — the one place the site's look is set.
+ *
+ * STARTER: a neutral slate-and-sand placeholder palette. Replace the values
+ * with your own (docs/CUSTOMISING.md). Components use tokens only, never raw
+ * colours, so a restyle is this file (plus fonts and src/assets/shapes/).
+ *
+ * Contrast, checked with the WCAG formula, all passing AA:
+ * primary on white 11.6:1, cream 10.4, mint 10.3; muted on cream 5.4;
+ * primary on accent (buttons, gold bands) 7.1; tan-muted on accent 5.6;
+ * white on dark 11.6; dark-muted on dark 7.9; footer link on footer 5.6.
+ * Re-check every pairing when you change the palette (docs/CUSTOMISING.md).
+ *
+ * The colour names in the comments below (dark green, gold, mint) name each
+ * role, not the placeholder value; the structure is the same for any palette.
+ */
+
+:root {
+  /* ---- Brand ------------------------------------------------------------ */
+  --c-primary: #2e3a44;        /* dark green — headings, text, dark sections   */
+  --c-primary-deep: #1a232a;   /* darkest green — footer                       */
+  --c-accent: #d6c9b2;         /* tan/gold — buttons, rules, highlights        */
+  --c-accent-deep: #b3a58c;    /* muted gold — hover                           */
+  --c-accent-pale: #ede5d6;    /* pale gold                                    */
+  --c-cream: #f4f2ee;          /* cream — alternating section backgrounds      */
+  --c-surface: #ffffff;
+  --c-mist: #e4e8eb;           /* pale green-grey — borders, subtle fills      */
+  --c-mint: #eef2f5;           /* pale mint — the "why choose" band            */
+  --c-mint-deep: #dde4e9;      /* deeper mint — FAQ rows                       */
+  --c-mint-shade: #c6d0d7;     /* FAQ row end segment, behind the +/−           */
+  --c-sage: #5b6873;           /* FAQ +/− outline and glyph                     */
+  --c-overlay: #1a232a;        /* over photos: hero gradient, video poster      */
+  --c-text-on-dark-soft: #d4d8db; /* hero subtitle and intro, team summaries on dark */
+  --c-text-subtle: #58646e;    /* post excerpts                                 */
+  --c-rule: #cfd6dc;           /* thin rules on light sections (service tabs)   */
+  --c-rule-warm: #e3ddd2;      /* the rule under a half-width section heading   */
+  --c-inactive: #b3bcc3;       /* closed procedure titles, dots and their line  */
+  --c-accent-tint: #e2d6c0;    /* service tab fills, used see-through           */
+
+  /* Footer: the body is lighter than the legal strip. */
+  --c-footer-bg: #2e3a44;
+  --c-footer-strip: #1a232a;
+  /* 0.8, not 0.6: 0.6 measured 3.48:1 on the footer green (Lighthouse),
+     under the 4.5:1 AA minimum for body text; 0.8 is 4.90:1. */
+  --c-footer-link: rgb(207 214 220 / 0.8);
+  --c-footer-heading: #e4e8eb;
+
+  /* Semantic aliases. Components use these, never the raw brand values, so a
+     rebrand is a palette swap. */
+  --c-text: var(--c-primary);
+  --c-text-muted: #58646e;
+  --c-bg: var(--c-surface);
+  --c-bg-alt: var(--c-cream);
+  --c-border: var(--c-mist);
+  --c-link: var(--c-primary);
+  --c-btn-bg: var(--c-accent);
+  --c-btn-fg: var(--c-primary);
+  --c-btn-bg-hover: var(--c-accent-deep);
+
+  /* ---- Section tones ----------------------------------------------------- */
+  /* The page moves through a fixed colour progression rather than one flat
+     background: dark green hero, tan statement, white, dark green, mint, white,
+     white CTA, dark green footer. A block declares its tone and <Band> maps it
+     here, so the sequence is content, not markup.
+
+     Two deliberate choices, both contrast:
+       · Body copy on tan is not white: white on tan is 2.05:1, well under the
+         4.5:1 that WCAG AA wants for body text. Dark green on tan is 4.88:1, and
+         body text on tan uses it, since a lighter muted green failed (3.86:1).
+       · The pale-mint FAQ rows keep dark green text, which already passes. */
+  --tone-white-bg: var(--c-surface);
+  --tone-white-fg: var(--c-text);
+  --tone-white-muted: var(--c-text-muted);
+
+  --tone-cream-bg: var(--c-cream);
+  --tone-cream-fg: var(--c-text);
+  --tone-cream-muted: var(--c-text-muted);
+
+  --tone-mint-bg: var(--c-mint);
+  --tone-mint-fg: var(--c-text);
+  --tone-mint-muted: var(--c-text-muted);
+
+  --tone-tan-bg: var(--c-accent);
+  --tone-tan-fg: var(--c-primary);
+  --tone-tan-muted: #3f4a53;
+
+  --tone-dark-bg: var(--c-primary);
+  --tone-dark-fg: var(--c-surface);
+  --tone-dark-muted: #cfd6dc;
+
+  /* ---- Type -------------------------------------------------------------- */
+  /* Headings in Outfit, body in Lato: both open-licence and served from this
+     site (src/styles/fonts.css). Outfit carries the light/bold pairing the
+     headings use. To change fonts: docs/CUSTOMISING.md. A commercial font
+     needs a licence that covers web use. */
+  --font-heading: 'Outfit', system-ui, sans-serif;
+  --font-body: 'Lato', system-ui, -apple-system, sans-serif;
+
+  /* Headings set one arbitrary run in the bold face against a light one:
+     h1 and h2 both 44px at 1440, 2px tracking, uppercase. */
+  --fw-heading-light: 300;
+  --fw-heading-bold: 700;
+  /* Body text (the layout's default is 400). Set it when the body font has no
+     400: browsers draw a missing 400 in the next heavier weight. */
+  /* --fw-body: 400; */
+  --heading-tracking: 0.045em;
+
+  /* Fluid scale, mobile-first. clamp() means no breakpoint jumps and no
+     separate mobile sizes to maintain. ~80% of visitors are on phones, so the
+     lower bound is the one that matters. */
+  --t-xs: 0.8125rem;
+  /* Menu items: 12px. */
+  --t-nav: 0.75rem;
+  --t-sm: 0.9375rem;
+  --t-base: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
+  /* 18px flat, not a ramp to 20px — the size of lead paragraphs and buttons. */
+  --t-lg: 1.125rem;
+  --t-h3: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  /* h1 and h2 are the same 44px at 1440. */
+  --t-h2: clamp(1.625rem, 1.2rem + 1.5vw, 2.75rem);
+  --t-h1: clamp(1.875rem, 1.3rem + 2.2vw, 2.75rem);
+
+  /* Optional tokens. Components fall back to the value in brackets when a
+     site leaves these unset, so they are listed here commented out.
+       --font-label               small labels: profile subtitle and link,
+                                  article h4 (--font-body)
+       --fw-label                 their weight (500)
+     Profile section:
+       --profile-name-weight      the name (--fw-heading-bold)
+       --profile-name-leading     (1.33)
+       --profile-name-case        text-transform, e.g. uppercase (none)
+       --profile-padding-top      above the photo (clamp 0–5rem)
+       --profile-padding-bottom   below the link (clamp 0–5rem)
+       --profile-label-leading    the subtitle and link (1.25)
+       --profile-subtitle-gap     name to subtitle (--s-2)
+       --profile-text-size        the paragraph (--t-lg)
+       --profile-text-weight      (400)
+       --profile-text-leading     (--lh-body)
+       --profile-text-gap         subtitle to paragraph (--s-12)
+       --profile-link-gap         paragraph to link (--s-16)
+       --profile-text-align       left, center or justify (center)
+       --profile-text-align-narrow  the same below 768px (--profile-text-align)
+       --c-ring                   the line round the photo (--c-border)
+     Article section (spaces are margins: the larger of two applies):
+       --article-width            the column (56.25rem)
+       --article-text-size        text (1.0625rem)
+       --article-leading          text line height (1.76)
+       --article-text-weight      text (inherit); bold phrases keep --article-strong-weight
+       --article-text-color       paragraphs and lists (the band's muted colour)
+       --article-p-space          after a paragraph (1.5rem)
+       --article-list-space       after a list (1.5rem)
+       --article-item-space       between list items, and above a nested list (--s-2)
+       --article-strong-weight    bold phrases (bolder)
+       --article-title-weight     an h1 (--fw-heading-bold)
+       --article-title-leading    (--lh-tight)
+       --article-title-case       text-transform (none)
+       --article-byline-font      the paragraph right after the h1 (inherit)
+       --article-byline-size      (inherit)
+       --article-byline-weight    (inherit; its link 700)
+       --article-signoff-space-above  above the last paragraph (0)
+       --article-signoff-space-below  below it, before the section's own padding (--article-p-space)
+       --article-signoff-font     the last paragraph, e.g. contact links (inherit)
+       --article-signoff-size     (inherit)
+       --article-signoff-weight   (inherit; its links 700)
+       --article-heading-weight   h2 and h3 (--fw-heading-bold)
+       --article-heading-color    (--c-accent-deep)
+       --article-heading-tracking (1px)
+       --article-heading-case     h2 and h3 text-transform (none)
+       --article-h2-size          (clamp 1.375–1.875rem)
+       --article-h2-leading       (1.3)
+       --article-h2-space-above   (--s-12)
+       --article-h2-space-below   (--s-4)
+       --article-h3-size          (clamp 1.25–1.5rem)
+       --article-h3-leading       (1.3)
+       --article-h3-font          (--font-heading)
+       --article-h3-weight        (--article-heading-weight)
+       --article-h3-space-above   (--s-12)
+       --article-h3-space-below   (--s-4)
+       --article-subtitle-space-below  an h3 before any h2 (--s-4)
+       --article-subtitle-font    its face (--article-h3-font)
+       --article-subtitle-size    (--article-h3-size)
+       --article-subtitle-leading (--article-h3-leading)
+       --article-subtitle-weight  (--article-h3-weight)
+       --article-h3-rule          a border under each h3 after an h2 (none)
+       --article-h3-rule-gap      the space above that border (0)
+       --article-h4-leading       (--lh-heading)
+       --article-h4-weight        (700)
+       --article-h4-case          text-transform (none)
+       --article-h4-space-above   (--s-8; --s-4 straight after an h3)
+       --article-h4-space-after-list  straight after a list (--article-h4-space-above)
+       --article-h4-space-below   (--s-2)                                  */
+
+  --lh-tight: 1.15;
+  --lh-heading: 1.25;
+  --lh-body: 1.6;
+
+  /* ---- Space ------------------------------------------------------------- */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-6: 1.5rem;
+  --s-8: 2rem;
+  --s-12: 3rem;
+  --s-16: 4rem;
+  --s-24: 6rem;
+
+  /* Vertical rhythm between page sections, tighter on phones. */
+  --s-section: clamp(2.5rem, 1.5rem + 5vw, 5rem);
+
+  /* ---- Layout ------------------------------------------------------------ */
+  --w-prose: 68ch;    /* readable measure for body copy */
+  --w-content: 72rem; /* page container */
+  --gutter: clamp(1rem, 0.5rem + 2.5vw, 2rem);
+
+  --radius: 8px;
+  --radius-lg: 16px;
+
+  /* ---- Other ------------------------------------------------------------- */
+  --shadow: 0 1px 2px rgb(22 45 41 / 0.06), 0 4px 12px rgb(22 45 41 / 0.06);
+  --tap: 44px; /* minimum touch target — WCAG 2.2 AA, and most visitors are on phones */
+}

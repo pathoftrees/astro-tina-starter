@@ -1,0 +1,56 @@
+---
+/**
+ * Renders a Tina `image` field, optimised at build time.
+ *
+ * The rich-text equivalent is ContentImage, which exists to satisfy
+ * <TinaMarkdown>'s `img` override contract. This one is for plain image fields
+ * — a hero photo, a section photo, a benefit icon — where the caller knows the
+ * layout and so can supply an honest `sizes`.
+ *
+ * A wrong `sizes` is the one way srcset can actively hurt: the browser picks a
+ * variant before layout, so it believes whatever it is told. Every caller
+ * passes the width the image actually occupies.
+ */
+import { Image } from 'astro:assets'
+import { resolveUpload, resolveSvgUpload } from '../lib/uploads'
+
+interface Props {
+  src?: string | null
+  alt?: string | null
+  sizes: string
+  class?: string
+  /** The hero photo is above the fold; everything else stays lazy. */
+  eager?: boolean
+  widths?: number[]
+}
+
+const { src, alt, sizes, class: className, eager = false, widths } = Astro.props
+const asset = resolveUpload(src)
+const svg = asset ? undefined : resolveSvgUpload(src)
+/* Never ask for a width larger than the file: the playbook records Astro
+   failing the build on upscaling (a hero under 1400px), and a card shows the
+   same post image at 750px on home but its file may be 570px. */
+const safeWidths = asset && widths
+  ? (widths.filter((w) => w <= asset.width).length ? widths.filter((w) => w <= asset.width) : [asset.width])
+  : widths
+---
+{
+  asset ? (
+    <Image
+      src={asset}
+      alt={alt ?? ''}
+      sizes={sizes}
+      widths={safeWidths}
+      class={className}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+      decoding={eager ? 'sync' : 'async'}
+    />
+  ) : svg ? (
+    <img src={svg} alt={alt ?? ''} class={className} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  ) : src ? (
+    /* An external URL or a file not yet pulled from git — serve it plainly
+       rather than failing the page. */
+    <img src={src} alt={alt ?? ''} class={className} loading="lazy" decoding="async" />
+  ) : null
+}
